@@ -1,180 +1,706 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E1117">
-<title>NetCheck</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Separação Festival</title>
+
+<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0E1117;color:#fff;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;padding:16px}
-.app{max-width:560px;margin:0 auto}
-h1{font-size:26px;color:#7CE7C4;letter-spacing:1px}
-.sub{color:#8A93A6;font-size:12px;margin:4px 0 18px}
-.card{background:#161C26;border:1px solid #232A38;border-radius:20px;padding:16px;margin-bottom:12px}
-.status{background:#152019;display:flex;align-items:center;gap:10px}
-.dot{width:12px;height:12px;border-radius:50%;background:#39D98A;box-shadow:0 0 12px #39D98A}
-.big{font-size:20px;font-weight:800}
-.muted{color:#8A93A6;font-size:12px}
-.right{margin-left:auto;text-align:right}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gauge{display:flex;flex-direction:column;align-items:center;text-align:center}
-.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative;transition:background .5s}
-.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#161C26}
-.value{position:relative;font-weight:800;font-size:17px}
-.label{margin-top:8px;color:#8A93A6;font-size:11px;letter-spacing:.6px}
-.bar{height:8px;background:#232A38;border-radius:99px;overflow:hidden;margin-top:6px}
-.bar>div{height:100%;border-radius:99px;transition:width .4s}
-.row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8A93A6;margin-bottom:7px}
-.chart{height:130px;background:linear-gradient(180deg,rgba(76,201,240,.16),transparent);border-radius:14px;position:relative;overflow:hidden}
-svg{position:absolute;inset:0;width:100%;height:100%}
-button{width:100%;border:0;border-radius:18px;padding:17px;font-size:16px;font-weight:800;background:#39D98A;color:#06251A;cursor:pointer;margin-top:8px}
-button:disabled{opacity:.55}
-.progress{height:10px;background:#232A38;border-radius:99px;overflow:hidden;margin:10px 0}
-.progress>div{height:100%;width:0;background:#7CE7C4;transition:width .2s}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:700}
-.green{background:rgba(57,217,138,.15);color:#39D98A}
-.blue{background:rgba(76,201,240,.15);color:#4CC9F0}
-.purple{background:rgba(179,136,255,.15);color:#B388FF}
-.orange{background:rgba(255,184,108,.15);color:#FFB86C}
-.gray{background:#232A38;color:#8A93A6}
-.tabs{display:flex;gap:8px;margin-bottom:10px}
-.tab{flex:1;text-align:center;padding:9px;border-radius:12px;background:#1B2230;color:#8A93A6;font-size:11px;font-weight:700;cursor:pointer}
-.tab.active{background:#232A38;color:#fff}
-.list{max-height:190px;overflow:auto;font-size:12px}
-.item{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #202734}
-.ok{color:#39D98A}.bad{color:#FF5C5C}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f2f2f2;padding:15px}
+header{background:#1565c0;color:white;padding:15px;border-radius:8px;margin-bottom:15px}
+h1{font-size:22px}
+h2{margin-bottom:8px}
+.box{background:white;padding:15px;border-radius:8px;margin-bottom:15px;box-shadow:0 0 5px rgba(0,0,0,.1);overflow-x:auto}
+#drop{border:3px dashed #888;padding:20px;text-align:center;border-radius:8px}
+button{background:#1565c0;color:white;border:none;padding:12px 18px;border-radius:5px;cursor:pointer;margin:5px;font-size:16px}
+button:hover{background:#0d47a1}
+.botao-galeria{display:block;width:100%;padding:18px;font-size:18px;font-weight:bold;margin:0 0 10px 0}
+#arquivos{display:none}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#d8b08c}
+th,td{border:1px solid #000;padding:4px;text-align:center}
+td.edit{background:#fffef5}
+td.edit:focus{outline:2px solid #1565c0;background:#e3f2fd}
+td.sobra{background:#ffcdd2;color:#b71c1c;font-weight:bold}
+.total{background:#fff7c0;font-weight:bold}
+tr.geral td{background:#c8e6c9;font-weight:bold}
+.log{height:180px;overflow:auto;background:#000;color:#0f0;padding:10px;font-size:11px;margin-top:10px}
+.textoOCR{width:100%;height:120px;margin-top:10px;padding:10px;font-size:12px}
+#conferencia{font-size:13px;line-height:1.6}
+#conferencia .ok{color:#2e7d32}
+#conferencia .falta{color:#e65100}
+#conferencia .alerta{color:#b71c1c;font-weight:bold}
+.dica{font-size:11px;color:#555;margin-top:6px}
+@media print{
+button,#drop,input,.log,.textoOCR,.dica{display:none}
+body{padding:0}
+}
 </style>
+
 </head>
+
 <body>
-<div class="app">
-<h1>NETCHECK</h1>
-<div class="sub">Diagnóstico rápido da sua conexão</div>
 
-<div class="card status">
-<div class="dot" id="statusDot"></div>
-<div><div class="big" id="statusText">TOQUE EM ANALISAR</div><div class="muted" id="latencyText">Latência: -- ms</div></div>
-<div class="right"><div class="big" id="downText">-- Mbps</div><div class="muted" id="upText">Upload: -- Mbps</div></div>
+<header>
+<h1>SEPARAÇÃO FESTIVAL</h1>
+</header>
+
+<div class="box">
+
+<div id="drop">
+
+<h3>Selecione as fotos do celular</h3>
+<br>
+
+<button onclick="abrirSeletor()" class="botao-galeria">
+📷 SELECIONAR FOTOS DO CELULAR
+</button>
+
+<input type="file" id="arquivos" multiple accept="image/*" onchange="fotosSelecionadas()">
+
+<button onclick="processarArquivos()">PROCESSAR</button>
+<button onclick="limparTudo()">LIMPAR</button>
+<button onclick="exportarExcel()">EXCEL</button>
+<button onclick="window.print()">IMPRIMIR</button>
+
 </div>
 
-<div class="grid">
-<div class="card gauge"><div class="ring" id="signalRing"><span class="value" id="signalValue">--</span></div><div class="label">QUALIDADE</div></div>
-<div class="card gauge"><div class="ring" id="speedRing"><span class="value" id="speedValue">--</span></div><div class="label">DOWNLOAD</div></div>
-<div class="card gauge"><div class="ring" id="uploadRing"><span class="value" id="uploadValue">--</span></div><div class="label">UPLOAD</div></div>
-<div class="card gauge"><div class="ring" id="adsRing"><span class="value" id="adsValue">--</span></div><div class="label">ANÚNCIOS</div></div>
+<div class="log" id="log"></div>
+
+<textarea id="textoOCR" class="textoOCR" placeholder="Texto lido pelo OCR aparecerá aqui" readonly></textarea>
+
 </div>
 
-<div class="card">
-<div class="row"><span>PRIVACIDADE E FILTROS</span><span id="privacyState" class="pill gray">AGUARDANDO</span></div>
-<div class="row"><span>VPN</span><span id="vpnText" class="pill gray">--</span></div>
-<div class="row"><span>DNS PRIVADO</span><span id="dnsText" class="pill gray">--</span></div>
-<div class="row"><span>BLOQUEIO DE ANÚNCIOS</span><span id="adsText" class="pill purple">--</span></div>
-<div class="bar"><div id="adsBar" style="width:0%;background:#B388FF"></div></div>
+<div class="box">
+<h2>CONFERÊNCIA</h2>
+<div id="conferencia">Nenhum dado ainda.</div>
 </div>
 
-<div class="card">
-<div class="tabs">
-<div class="tab active" data-tab="latency">LATÊNCIA</div>
-<div class="tab" data-tab="speed">VELOCIDADE</div>
-<div class="tab" data-tab="filters">FILTROS</div>
-<div class="tab" data-tab="history">HISTÓRICO</div>
-</div>
-<div id="tabLatency"><div class="chart"><svg viewBox="0 0 300 130" preserveAspectRatio="none"><polyline id="latencyLine" fill="none" stroke="#4CC9F0" stroke-width="3" points=""/><polygon id="latencyArea" fill="rgba(76,201,240,.18)" points=""/></svg></div><div class="row" style="margin-top:8px"><span>ÚLTIMAS ANÁLISES</span><span id="lossText">Perda: --%</span></div></div>
-<div id="tabSpeed" style="display:none"><div class="chart"><svg viewBox="0 0 300 130" preserveAspectRatio="none"><polyline id="speedLine" fill="none" stroke="#7CE7C4" stroke-width="3" points=""/><polygon id="speedArea" fill="rgba(124,231,196,.18)" points=""/></svg></div><div class="row" style="margin-top:8px"><span>DOWNLOAD AO VIVO</span><span id="speedNow">-- Mbps</span></div></div>
-<div id="tabFilters" style="display:none"><div class="list" id="filterList"></div><div class="row" style="margin-top:8px"><span>DOMÍNIOS TESTADOS</span><span id="filterCount">0</span></div></div>
-<div id="tabHistory" style="display:none"><div class="list" id="historyList"></div></div>
+<div class="box">
+<h2>UNIDADES</h2>
+<table id="tblUnidades"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+<p class="dica">Toque em um número para corrigir. Os fardos são recalculados sozinhos.</p>
 </div>
 
-<button id="analyzeBtn">ANALISAR AGORA</button>
-<div class="progress"><div id="progressBar"></div></div>
-<div class="muted" id="debug" style="text-align:center;margin-top:10px">Toque em analisar para começar</div>
+<div class="box">
+<h2>FARDOS</h2>
+<table id="tblFardos"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+<p class="dica">Células em vermelho têm sobra de unidades que não fecham um fardo.</p>
 </div>
 
 <script>
-const $=id=>document.getElementById(id);
-const AD=['doubleclick.net','googlesyndication.com','adnxs.com','criteo.com','taboola.com','scorecardresearch.com'];
-const NORMAL=['google.com','cloudflare.com','wikipedia.org'];
-function setRing(el,f,c){el.style.background=`conic-gradient(${c} ${Math.max(0,Math.min(1,f))*360}deg,#232A38 0deg)`}
-function setGauge(r,v,f,t,c){setRing($(r),f,c);$(v).textContent=t}
-function draw(l,a,vals,max){if(!vals.length)return;const pts=vals.map((v,i)=>`${i*(300/Math.max(1,vals.length-1))},${120-(Math.min(v,max)/max)*110}`).join(' ');$(l).setAttribute('points',pts);$(a).setAttribute('points',`0,130 ${pts} 300,130`)}
-function save(x){try{const h=JSON.parse(localStorage.getItem('netcheckFinal')||'[]');h.unshift(x);localStorage.setItem('netcheckFinal',JSON.stringify(h.slice(0,40)))}catch(e){}}
-function load(){try{return JSON.parse(localStorage.getItem('netcheckFinal')||'[]')}catch(e){return[]}}
-function timeoutFetch(url,opts={},ms=8000){return new Promise((resolve,reject)=>{const c=new AbortController();const t=setTimeout(()=>{c.abort();reject(new Error('timeout'))},ms);fetch(url,{...opts,signal:c.signal}).then(r=>{clearTimeout(t);resolve(r)}).catch(e=>{clearTimeout(t);reject(e)})})}
-async function latency(){try{const t=performance.now();await timeoutFetch('https://www.google.com/generate_204',{mode:'no-cors'},4000);return Math.round(performance.now()-t)}catch(e){return -1}}
-async function testDomain(d){try{const t=performance.now();await timeoutFetch(`https://${d}/favicon.ico`,{mode:'no-cors'},2500);return{d,blocked:false,ms:Math.round(performance.now()-t)}}catch(e){return{d,blocked:true,ms:0}}}
-async function medirDownload(){
-const sizes=[1000000,3000000,6000000];const results=[];
-for(const size of sizes){
+
+var CHAVE_SALVA = "sepFestival_v2";
+
+var colunas = [
+6,7,8,9,12,13,14,16,17,
+18,19,20,22,23,24,27,28,
+29,31,32,34,35,36,37,38,
+40,43,44,45,46
+];
+
+var dados = { unidades:{}, fardos:{} };
+var ordens = {};
+
+var mapaNomes = [
+["BRIGADEIRO",6],
+["AGUA VERDE",7],
+["MERCE",8],
+["BARIG",9],
+["SANTA FELICIDADE",12],
+["CENTRO CIVICO",13],
+["CHAMPAGNAT",14],
+["LOUREN",16],
+["JARDIM SOCIAL",24],
+["SILVA JARDIM",17],
+["SIVA JARDIM",17],
+["PINHAIS",18],
+["TORRES",19],
+["SHOPPING",20],
+["REPUBLICA",22],
+["BATEL",23],
+["TINGUI",27],
+["CARLOS DE CARVALHO",28],
+["LINHA VERDE",29],
+["KENNEDY",31],
+["ALTO DA XV",32],
+["SJP",34],
+["PALAZZO",35],
+["CABRAL",36],
+["ANITA",37],
+["ARTHUR",38],
+["HAUER",40],
+["PARDINHO",43],
+["BACACH",44],
+["JUVE",45],
+["OSORIO",46]
+];
+
+function log(msg){
+var el = document.getElementById("log");
+el.innerHTML += msg + "<br>";
+el.scrollTop = el.scrollHeight;
+}
+
+function salvar(){
 try{
-const start=performance.now();
-const response=await timeoutFetch(`https://speed.cloudflare.com/__down?bytes=${size}`,{},12000);
-const reader=response.body.getReader();let received=0;
-while(true){const {done,value}=await reader.read();if(done)break;received+=value.length;const secs=(performance.now()-start)/1000;const mbps=(received*8)/(secs*1000000);$('downText').textContent=mbps.toFixed(1)+' Mbps';$('speedNow').textContent=mbps.toFixed(1)+' Mbps';setRing($('speedRing'),Math.min(mbps/300,1),'#4CC9F0')}
-const secs=(performance.now()-start)/1000;results.push((received*8)/(secs*1000000));
+localStorage.setItem(CHAVE_SALVA, JSON.stringify({ dados:dados, ordens:ordens }));
 }catch(e){}
 }
-results.shift();results.sort((a,b)=>a-b);return results.length?results[Math.floor(results.length/2)]:0;
-}
-async function medirUpload(){
-const sizes=[500000,1000000,2000000];const results=[];
-for(const size of sizes){
+
+function carregar(){
 try{
-const data=new Uint8Array(size);const start=performance.now();
-await timeoutFetch('https://speed.cloudflare.com/__up',{method:'POST',body:data},12000);
-const secs=(performance.now()-start)/1000;const mbps=(size*8)/(secs*1000000);results.push(mbps);
-$('upText').textContent='Upload: '+mbps.toFixed(1)+' Mbps';setRing($('uploadRing'),Math.min(mbps/100,1),'#7CE7C4');
+var s = localStorage.getItem(CHAVE_SALVA);
+if(!s) return;
+var o = JSON.parse(s);
+if(o.dados){ dados = o.dados; }
+if(o.ordens){ ordens = o.ordens; }
+log("Dados anteriores recuperados do celular.");
 }catch(e){}
 }
-results.shift();results.sort((a,b)=>a-b);return results.length?results[Math.floor(results.length/2)]:0;
+
+function montarCabecalhos(){
+var cab = "<tr><th>CÓDIGO</th><th>PRODUTO</th>";
+colunas.forEach(function(c){ cab += "<th>" + c + "</th>"; });
+cab += "<th>TOTAL</th></tr>";
+document.querySelector("#tblUnidades thead").innerHTML = cab;
+document.querySelector("#tblFardos thead").innerHTML = cab;
 }
-function renderHistory(){const h=load();$('historyList').innerHTML=h.length?h.map(x=>`<div class="item"><span>${new Date(x.t).toLocaleString('pt-BR')}</span><span>${x.latency||'--'} ms • ${x.down||'--'} Mbps • ${x.up||'--'} Mbps</span></div>`).join(''):'<div class="muted">Nenhuma análise salva.</div>'}
-async function analisar(){
-const b=$('analyzeBtn');b.disabled=true;b.textContent='ANALISANDO...';$('progressBar').style.width='5%';$('debug').textContent='Aquecendo conexão...';
+
+function abrirSeletor(){
+log("Abrindo seletor de fotos...");
+document.getElementById("arquivos").click();
+}
+
+function fotosSelecionadas(){
+var qtd = document.getElementById("arquivos").files.length;
+log(qtd + " foto(s) selecionada(s).");
+if(qtd > 0){ processarArquivos(); }
+}
+
+function limparNumero(texto){
+if(!texto) return 0;
+var digitos = String(texto).replace(/\D/g,"");
+if(digitos === "") return 0;
+if(digitos.length > 3){
+digitos = digitos.slice(0, digitos.length - 3);
+}else{
+digitos = "0";
+}
+var valor = parseInt(digitos);
+return isNaN(valor) ? 0 : valor;
+}
+
+function criarRegistro(lista, produto, rotulo, porFardo){
+if(!lista[produto]){
+lista[produto] = {
+codigo:"SUCO",
+produto:rotulo,
+porFardo:porFardo,
+quantidades:{},
+lidas:{},
+sobras:{}
+};
+colunas.forEach(function(c){
+lista[produto].quantidades[c] = 0;
+});
+}
+return lista[produto];
+}
+
+function detectarSabor(linha){
+if(linha.includes("TANGERINA")) return "TANGERINA";
+if(linha.includes("LIMONADA")) return "LIMONADA";
+if(linha.includes("LIMAO") || linha.includes("LIMÃO")) return "LIMÃO";
+if(linha.includes("LARANJA")) return "LARANJA";
+if(linha.includes("UVA")) return "UVA";
+if(linha.includes("MARACUJA") || linha.includes("MARACUJÁ")) return "MARACUJÁ";
+if(linha.includes("ABACAXI")) return "ABACAXI";
+if(linha.includes("GOIABA")) return "GOIABA";
+return "";
+}
+
+function identificarProduto(texto){
+
+var linhas = texto.toUpperCase().split(/\r?\n/);
+var linhaProduto = "";
+var linhaRotulo = "";
+
+linhas.forEach(function(linha){
+if(linha.includes("SUCO FEST")){ linhaProduto = linha; }
+if(linha.includes("ROTULO SUCO") || linha.includes("RÓTULO SUCO")){ linhaRotulo = linha; }
+});
+
+var sabor = detectarSabor(linhaRotulo);
+if(sabor === ""){ sabor = detectarSabor(linhaProduto); }
+
+var junto = linhaProduto + " " + linhaRotulo;
+var volume = "";
+
+if(junto.includes("250ML")){
+volume = "250ML";
+}else if(junto.includes("1,5L") || junto.includes("1.5L") || junto.includes("15L")){
+volume = "1,5L";
+}else if(junto.includes("900ML")){
+volume = "900ML";
+}
+
+var produto = ("SUCO FESTIVAL " + sabor + " " + volume).replace(/\s+/g," ").trim();
+
+return { produto:produto, sabor:sabor, volume:volume };
+}
+
+function unidadesPorFardo(sabor, volume){
+if(sabor === "LARANJA" && volume === "250ML"){ return 12; }
+return 6;
+}
+
+function corrigirFilial(numero){
+if(numero === 143) return 43;
+if(numero === 144) return 44;
+if(numero === 145) return 45;
+if(numero === 146) return 46;
+return numero;
+}
+
+function descobrirFilial(linha, numeroLido){
+var t = linha.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+for(var i = 0; i < mapaNomes.length; i++){
+if(t.includes(mapaNomes[i][0])){ return mapaNomes[i][1]; }
+}
+if(isNaN(numeroLido)) return 0;
+return corrigirFilial(numeroLido);
+}
+
+function identificarOrdem(texto, file){
+var m = texto.match(/Ordem\s*:?\s*(\d[\d.]*\d)/i);
+var codigo = m ? m[1].replace(/\./g,"") : "";
+var p = texto.match(/\b(\d{1,2})\s+de\s+(\d{1,2})\b/i);
+var pagina = p ? (p[1] + "de" + p[2]) : "";
+
+if(codigo !== "" && pagina !== ""){
+return { chave: codigo + "|" + pagina, texto: "ordem " + codigo + " página " + p[1] + " de " + p[2] };
+}
+
+return { chave: "arq|" + file.name + "|" + file.size, texto: "arquivo " + file.name };
+}
+
+function extrairDados(texto, file){
+
+document.getElementById("textoOCR").value = texto;
+
+var ordem = identificarOrdem(texto, file);
+
+if(ordens[ordem.chave]){
+var refazer = confirm(
+"Esta foto já foi processada (" + ordem.texto + ").\n\nProcessar de novo e SOMAR novamente?"
+);
+if(!refazer){
+log("Ignorada (já processada): " + ordem.texto);
+return;
+}
+}
+
+var ident = identificarProduto(texto);
+var produto = ident.produto;
+var porFardo = unidadesPorFardo(ident.sabor, ident.volume);
+
+if(ident.sabor === "" || ident.volume === ""){
+log("ATENÇÃO: produto incompleto: " + produto);
+}
+
+var regU = criarRegistro(dados.unidades, produto, produto, porFardo);
+var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo);
+
+var linhas = texto
+.split(/\r?\n/)
+.map(function(l){ return l.trim(); })
+.filter(function(l){ return l.length > 2; });
+
+var emExpedicao = false;
+var linhasLidas = 0;
+var filiaisProcessadas = {};
+
+linhas.forEach(function(linhaOriginal){
+
+var linha = linhaOriginal.replace(/\|/g," ").replace(/\s+/g," ").trim();
+
+if(/expedi[çc][ãa]o/i.test(linha)){ emExpedicao = true; return; }
+if(/mat[ée]rias primas/i.test(linha)){ emExpedicao = false; return; }
+if(!emExpedicao) return;
+
+var resultado = linha.match(
+/^\W*([A-Za-z]?)(\d{0,3})\s*[-–]?\s*FESTVAL.*?(\d[\d.,]*)\s*$/
+);
+
+if(!resultado){
+log("Linha ignorada: " + linhaOriginal);
+return;
+}
+
+var filial = descobrirFilial(linha, parseInt(resultado[2]));
+var quantidade = limparNumero(resultado[3]);
+
+if(!colunas.includes(filial)){
+log("Filial não encontrada: " + filial + " — " + linhaOriginal);
+return;
+}
+
+if(filiaisProcessadas[filial]){
+log("Filial " + filial + " duplicada na foto, ignorada: " + linhaOriginal);
+return;
+}
+filiaisProcessadas[filial] = true;
+
+regU.quantidades[filial] += quantidade;
+regU.lidas[filial] = true;
+
+regF.quantidades[filial] = Math.floor(regU.quantidades[filial] / porFardo);
+regF.sobras[filial] = regU.quantidades[filial] % porFardo;
+regF.lidas[filial] = true;
+
+linhasLidas++;
+
+var msg = "Filial " + filial + " — " + quantidade + " un — " +
+Math.floor(quantidade / porFardo) + " fardo(s).";
+
+if(quantidade % porFardo !== 0){
+msg += " ⚠ sobra de " + (quantidade % porFardo) + " un.";
+}
+
+log(msg);
+
+});
+
+if(linhasLidas === 0){
+log("Nenhuma linha de Expedição foi reconhecida.");
+}else{
+ordens[ordem.chave] = new Date().toLocaleString("pt-BR");
+log(linhasLidas + " linha(s) adicionada(s) — " + ordem.texto + ".");
+log("Produto identificado: " + produto);
+log("Fardos calculados com " + porFardo + " unidade(s) por fardo.");
+
+var faltam = colunas.filter(function(c){ return !regU.lidas[c]; });
+if(faltam.length > 0){
+log("Conferência: ainda sem leitura em " + produto + ": " + faltam.join(", "));
+}else{
+log("Conferência: todas as filiais lidas para " + produto + ".");
+}
+}
+
+salvar();
+renderizarTabelas();
+}
+
+function renderizarTabela(idTabela, nomeLista){
+
+var lista = dados[nomeLista];
+var tbody = document.querySelector("#" + idTabela + " tbody");
+var tfoot = document.querySelector("#" + idTabela + " tfoot");
+
+tbody.innerHTML = "";
+
+var somaColuna = {};
+colunas.forEach(function(c){ somaColuna[c] = 0; });
+var somaGeral = 0;
+
+Object.keys(lista).forEach(function(chave){
+
+var item = lista[chave];
+var total = 0;
+
+var linha = "<tr><td>" + item.codigo + "</td><td style='text-align:left'>" + item.produto + "</td>";
+
+colunas.forEach(function(c){
+
+var v = item.quantidades[c] || 0;
+total += v;
+somaColuna[c] += v;
+
+var classe = "edit";
+var titulo = "";
+
+if(nomeLista === "fardos" && item.sobras && item.sobras[c] > 0){
+classe = "edit sobra";
+titulo = " title='Sobra de " + item.sobras[c] + " un'";
+}
+
+linha += "<td class='" + classe + "'" + titulo +
+" contenteditable='true' inputmode='numeric'" +
+" data-lista='" + nomeLista + "'" +
+" data-chave='" + encodeURIComponent(chave) + "'" +
+" data-col='" + c + "'>" + v + "</td>";
+
+});
+
+somaGeral += total;
+linha += "<td class='total'>" + total + "</td></tr>";
+tbody.innerHTML += linha;
+
+});
+
+var rodape = "<tr class='geral'><td colspan='2'>TOTAL GERAL</td>";
+colunas.forEach(function(c){ rodape += "<td>" + somaColuna[c] + "</td>"; });
+rodape += "<td>" + somaGeral + "</td></tr>";
+tfoot.innerHTML = Object.keys(lista).length > 0 ? rodape : "";
+}
+
+function renderizarConferencia(){
+
+var el = document.getElementById("conferencia");
+var chaves = Object.keys(dados.unidades);
+
+if(chaves.length === 0){
+el.innerHTML = "Nenhum dado ainda.";
+return;
+}
+
+var html = "";
+
+chaves.forEach(function(chave){
+
+var u = dados.unidades[chave];
+var f = dados.fardos[chave];
+
+var faltam = colunas.filter(function(c){ return !u.lidas[c]; });
+
+html += "<p><b>" + u.produto + "</b> (" + u.porFardo + " un/fardo)<br>";
+
+if(faltam.length === 0){
+html += "<span class='ok'>✔ Todas as filiais lidas.</span><br>";
+}else{
+html += "<span class='falta'>Sem leitura: " + faltam.join(", ") + "</span><br>";
+}
+
+var sobras = [];
+if(f){
+colunas.forEach(function(c){
+if(f.sobras && f.sobras[c] > 0){
+sobras.push("filial " + c + " (" + f.sobras[c] + " un)");
+}
+});
+}
+
+if(sobras.length > 0){
+html += "<span class='alerta'>⚠ Sobras: " + sobras.join(", ") + "</span>";
+}
+
+html += "</p>";
+
+});
+
+el.innerHTML = html;
+}
+
+function renderizarTabelas(){
+renderizarTabela("tblUnidades", "unidades");
+renderizarTabela("tblFardos", "fardos");
+renderizarConferencia();
+}
+
+document.addEventListener("focusout", function(e){
+
+var td = e.target;
+
+if(!td || !td.classList || !td.classList.contains("edit")) return;
+
+var nomeLista = td.getAttribute("data-lista");
+var chave = decodeURIComponent(td.getAttribute("data-chave"));
+var col = parseInt(td.getAttribute("data-col"));
+
+var item = dados[nomeLista][chave];
+if(!item) return;
+
+var novo = parseInt(String(td.textContent).replace(/\D/g,""));
+if(isNaN(novo)) novo = 0;
+
+var antigo = item.quantidades[col] || 0;
+if(novo === antigo){
+td.textContent = antigo;
+return;
+}
+
+item.quantidades[col] = novo;
+item.lidas[col] = true;
+
+if(nomeLista === "unidades"){
+var f = dados.fardos[chave];
+if(f){
+f.quantidades[col] = Math.floor(novo / item.porFardo);
+f.sobras[col] = novo % item.porFardo;
+f.lidas[col] = true;
+}
+}else{
+item.sobras[col] = 0;
+}
+
+log("Corrigido manualmente: " + item.produto + " filial " + col + " = " + novo);
+
+salvar();
+renderizarTabelas();
+});
+
+function carregarImagem(file){
+return new Promise(function(resolve, reject){
+var url = URL.createObjectURL(file);
+var img = new Image();
+img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+img.onerror = function(){ reject(new Error("Não foi possível abrir a imagem")); };
+img.src = url;
+});
+}
+
+async function prepararImagem(file){
+
+var img = await carregarImagem(file);
+
+var w = img.naturalWidth;
+var h = img.naturalHeight;
+
+var escala = Math.min(3, 2200 / w);
+
+var canvas = document.createElement("canvas");
+canvas.width = Math.round(w * escala);
+canvas.height = Math.round(h * escala);
+
+var ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+var d = imgData.data;
+
+for(var i = 0; i < d.length; i += 4){
+var g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+g = (g - 128) * 1.3 + 128;
+if(g < 0) g = 0;
+if(g > 255) g = 255;
+d[i] = g;
+d[i+1] = g;
+d[i+2] = g;
+}
+
+ctx.putImageData(imgData, 0, 0);
+
+return canvas;
+}
+
+async function processarImagem(file){
 try{
-const online=navigator.onLine;
-$('statusDot').style.background=online?'#39D98A':'#FF5C5C';$('statusText').textContent=online?'ONLINE':'SEM INTERNET';
-await timeoutFetch('https://www.google.com/generate_204',{mode:'no-cors'},4000);
-$('progressBar').style.width='12%';$('debug').textContent='Medindo latência...';
-const lats=[];for(let i=0;i<5;i++){const v=await latency();if(v>0)lats.push(v);$('progressBar').style.width=(12+i*6)+'%'}
-const avg=lats.length?Math.round(lats.reduce((a,b)=>a+b,0)/lats.length):0;const loss=lats.length?((5-lats.length)/5*100):100;
-$('latencyText').textContent=avg?`Latência: ${avg} ms`:'Latência indisponível';$('lossText').textContent=`Perda: ${loss.toFixed(0)}%`;
-$('progressBar').style.width='45%';$('debug').textContent='Medindo download real...';
-const down=online?await medirDownload():0;
-$('downText').textContent=down?down.toFixed(1)+' Mbps':'--';
-$('progressBar').style.width='68%';$('debug').textContent='Medindo upload real...';
-const up=online?await medirUpload():0;
-$('upText').textContent=up?'Upload: '+up.toFixed(1)+' Mbps':'Upload: --';
-$('progressBar').style.width='78%';$('debug').textContent='Analisando filtros...';
-const filters=await Promise.all([...AD,...NORMAL].map(testDomain));
-const ads=filters.slice(0,AD.length),normal=filters.slice(AD.length);
-const blocked=ads.filter(x=>x.blocked).length;const normalOk=normal.filter(x=>!x.blocked).length;
-const adsPct=normalOk>0?Math.round(blocked/AD.length*100):0;
-const vpn=ads.filter(x=>x.blocked&&x.ms===0).length>=4;
-const dns=adsPct>=70&&normalOk>=2;
-const quality=online?Math.max(.1,Math.min(1,(avg&&avg<120?.4:.2)+(1-loss/100)*.3+(down?Math.min(down/200,1)*.3:0))):0;
-setGauge('signalRing','signalValue',quality,avg?avg+' ms':'--',quality>.7?'#39D98A':quality>.4?'#FFB86C':'#FF5C5C');
-setGauge('speedRing','speedValue',Math.min(down/300,1),down?down.toFixed(0):'--','#4CC9F0');
-setGauge('uploadRing','uploadValue',Math.min(up/100,1),up?up.toFixed(0):'--','#7CE7C4');
-setGauge('adsRing','adsValue',adsPct/100,adsPct+'%','#B388FF');
-$('adsBar').style.width=adsPct+'%';
-$('adsText').textContent=adsPct>=80?'FORTE':adsPct>=40?'PARCIAL':adsPct>0?'BAIXO':'NÃO DETECTADO';
-$('adsText').className=adsPct>=80?'pill purple':adsPct>=40?'pill orange':'pill gray';
-$('vpnText').textContent=vpn?'POSSÍVEL':'NÃO DETECTADA';$('vpnText').className=vpn?'pill blue':'pill gray';
-$('dnsText').textContent=dns?'ATIVO':'OFF';$('dnsText').className=dns?'pill green':'pill gray';
-$('privacyState').textContent=adsPct>=70?'PROTEGIDO':adsPct>=40?'PARCIAL':'PADRÃO';$('privacyState').className=adsPct>=70?'pill green':adsPct>=40?'pill orange':'pill gray';
-const hist=load();hist.unshift({t:Date.now(),latency:avg,down:Math.round(down),up:Math.round(up),ads:adsPct,loss:Math.round(loss)});localStorage.setItem('netcheckFinal',JSON.stringify(hist.slice(0,40)));
-draw('latencyLine','latencyArea',hist.map(x=>x.latency||0).reverse(),150);
-draw('speedLine','speedArea',[down||0],Math.max(100,(down||1)*1.2));
-$('filterList').innerHTML=filters.map(r=>`<div class="item"><span>${r.d}</span><span class="${r.blocked?'bad':'ok'}">${r.blocked?'BLOQUEADO':'OK'} ${r.blocked?'':'• '+r.ms+' ms'}</span></div>`).join('');
-$('filterCount').textContent=filters.length;renderHistory();
-$('progressBar').style.width='100%';$('debug').textContent='Diagnóstico concluído';
-}catch(e){$('debug').textContent='Não foi possível concluir. Toque novamente.'}
-setTimeout(()=>{$('progressBar').style.width='0%';b.disabled=false;b.textContent='ANALISAR AGORA'},500);
+log("Preparando imagem: " + file.name);
+var canvas = await prepararImagem(file);
+
+log("OCR imagem: " + file.name);
+var resultado = await Tesseract.recognize(canvas, "por");
+
+log("OCR concluído: " + file.name);
+extrairDados(resultado.data.text, file);
+}catch(erro){
+log("Erro na imagem " + file.name + ": " + erro.message);
 }
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');['tabLatency','tabSpeed','tabFilters','tabHistory'].forEach(i=>$(i).style.display='none');$({latency:'tabLatency',speed:'tabSpeed',filters:'tabFilters',history:'tabHistory'}[t.dataset.tab]).style.display='block';if(t.dataset.tab==='history')renderHistory()}));
-$('analyzeBtn').addEventListener('click',analisar);
-const h=load();if(h.length){draw('latencyLine','latencyArea',h.map(x=>x.latency||0).reverse(),150);$('latencyText').textContent='Último: '+(h[0].latency||'--')+' ms';setGauge('adsRing','adsValue',(h[0].ads||0)/100,(h[0].ads||0)+'%','#B388FF');$('adsBar').style.width=(h[0].ads||0)+'%'}
-renderHistory();
+}
+
+async function processarArquivos(){
+
+var files = document.getElementById("arquivos").files;
+
+log("Verificando arquivos selecionados...");
+
+if(!files || files.length === 0){
+log("Nenhuma foto foi detectada.");
+return;
+}
+
+for(var i = 0; i < files.length; i++){
+if(files[i].type.startsWith("image/")){
+await processarImagem(files[i]);
+}
+}
+
+document.getElementById("arquivos").value = "";
+}
+
+function limparTudo(){
+
+if(!confirm("Apagar todos os dados e tabelas?")) return;
+
+dados = { unidades:{}, fardos:{} };
+ordens = {};
+
+try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
+
+document.getElementById("arquivos").value = "";
+document.getElementById("textoOCR").value = "";
+document.getElementById("log").innerHTML = "";
+
+renderizarTabelas();
+log("Dados limpos.");
+}
+
+function exportarExcel(){
+
+var wb = XLSX.utils.book_new();
+
+function converter(nomeLista){
+
+var lista = dados[nomeLista];
+var linhas = [["CÓDIGO","PRODUTO"].concat(colunas).concat(["TOTAL"])];
+
+var somaColuna = {};
+colunas.forEach(function(c){ somaColuna[c] = 0; });
+var somaGeral = 0;
+
+Object.keys(lista).forEach(function(chave){
+
+var item = lista[chave];
+var total = 0;
+
+var valores = colunas.map(function(c){
+var v = item.quantidades[c] || 0;
+total += v;
+somaColuna[c] += v;
+return v;
+});
+
+somaGeral += total;
+linhas.push([item.codigo, item.produto].concat(valores).concat([total]));
+
+});
+
+var rodape = ["", "TOTAL GERAL"];
+colunas.forEach(function(c){ rodape.push(somaColuna[c]); });
+rodape.push(somaGeral);
+linhas.push(rodape);
+
+return linhas;
+}
+
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("unidades")), "UNIDADES");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("fardos")), "FARDOS");
+
+var hoje = new Date();
+var dd = String(hoje.getDate()).padStart(2,"0");
+var mm = String(hoje.getMonth() + 1).padStart(2,"0");
+var aaaa = hoje.getFullYear();
+
+var nome = "separacao_" + dd + "-" + mm + "-" + aaaa + ".xlsx";
+
+XLSX.writeFile(wb, nome);
+log("Excel exportado: " + nome);
+}
+
+montarCabecalhos();
+carregar();
+renderizarTabelas();
+log("Aplicativo pronto.");
+
 </script>
+
 </body>
+
 </html>
