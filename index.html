@@ -37,9 +37,76 @@ tr.geral td{background:#c8e6c9;font-weight:bold}
 #conferencia .falta{color:#e65100}
 #conferencia .alerta{color:#b71c1c;font-weight:bold}
 .dica{font-size:11px;color:#555;margin-top:6px}
+
+@page{
+size:A4 landscape;
+margin:8mm;
+}
+
+#pagina{
+break-inside:avoid;
+page-break-inside:avoid;
+}
+
+body.modoImpressao{
+background:white;
+padding:0;
+width:max-content;
+}
+
+body.modoImpressao #boxControles,
+body.modoImpressao .dica{
+display:none;
+}
+
+body.modoImpressao header{
+padding:6px 10px;
+margin-bottom:6px;
+}
+
+body.modoImpressao h1{
+font-size:16px;
+}
+
+body.modoImpressao .box{
+box-shadow:none;
+overflow:visible;
+padding:6px;
+margin-bottom:6px;
+}
+
+body.modoImpressao table{
+width:auto;
+font-size:11px;
+white-space:nowrap;
+}
+
+body.modoImpressao td.edit{
+background:white;
+}
+
+body.modoImpressao td.sobra{
+background:#ffcdd2;
+}
+
+body.modoImpressao *{
+-webkit-print-color-adjust:exact;
+print-color-adjust:exact;
+}
+
 @media print{
-button,#drop,input,.log,.textoOCR,.dica{display:none}
-body{padding:0}
+body{
+background:white;
+padding:0;
+}
+#boxControles,
+.dica{
+display:none;
+}
+.box{
+box-shadow:none;
+overflow:visible;
+}
 }
 </style>
 
@@ -47,11 +114,13 @@ body{padding:0}
 
 <body>
 
+<div id="pagina">
+
 <header>
 <h1>SEPARAÇÃO</h1>
 </header>
 
-<div class="box">
+<div class="box" id="boxControles">
 
 <div id="drop">
 
@@ -67,7 +136,7 @@ body{padding:0}
 <button onclick="processarArquivos()">PROCESSAR</button>
 <button onclick="limparTudo()">LIMPAR</button>
 <button onclick="exportarExcel()">EXCEL</button>
-<button onclick="window.print()">IMPRIMIR</button>
+<button onclick="imprimir()">IMPRIMIR</button>
 
 </div>
 
@@ -92,6 +161,8 @@ body{padding:0}
 <h2>FARDOS</h2>
 <table id="tblFardos"><thead></thead><tbody></tbody><tfoot></tfoot></table>
 <p class="dica">Células em vermelho têm sobra de unidades que não fecham um fardo.</p>
+</div>
+
 </div>
 
 <script>
@@ -693,6 +764,42 @@ var nome = "separacao_" + dd + "-" + mm + "-" + aaaa + ".xlsx";
 XLSX.writeFile(wb, nome);
 log("Excel exportado: " + nome);
 }
+
+function imprimir(){
+
+var pagina = document.getElementById("pagina");
+
+document.body.classList.add("modoImpressao");
+pagina.style.zoom = 1;
+
+var larguraUtil = (281 / 25.4) * 96;
+var alturaUtil = (194 / 25.4) * 96;
+
+var w = pagina.scrollWidth;
+var h = pagina.scrollHeight;
+
+var escala = Math.min(larguraUtil / w, alturaUtil / h, 1.5) * 0.97;
+
+pagina.style.zoom = escala;
+
+setTimeout(function(){
+window.print();
+}, 300);
+
+}
+
+function sairModoImpressao(){
+document.body.classList.remove("modoImpressao");
+document.getElementById("pagina").style.zoom = 1;
+}
+
+window.addEventListener("afterprint", sairModoImpressao);
+
+document.addEventListener("click", function(){
+if(document.body.classList.contains("modoImpressao")){
+sairModoImpressao();
+}
+});
 
 montarCabecalhos();
 carregar();
