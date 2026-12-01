@@ -498,6 +498,7 @@ somaColuna[c] += v;
 
 var classe = "edit";
 var titulo = "";
+var textoCelula = v === 0 ? "" : v;
 
 if(nomeLista === "fardos" && item.sobras && item.sobras[c] > 0){
 classe = "edit sobra";
@@ -508,7 +509,7 @@ linha += "<td class='" + classe + "'" + titulo +
 " contenteditable='true' inputmode='numeric'" +
 " data-lista='" + nomeLista + "'" +
 " data-chave='" + encodeURIComponent(chave) + "'" +
-" data-col='" + c + "'>" + v + "</td>";
+" data-col='" + c + "'>" + textoCelula + "</td>";
 
 });
 
@@ -595,7 +596,7 @@ if(isNaN(novo)) novo = 0;
 
 var antigo = item.quantidades[col] || 0;
 if(novo === antigo){
-td.textContent = antigo;
+td.textContent = antigo === 0 ? "" : antigo;
 return;
 }
 
@@ -737,7 +738,7 @@ var valores = colunas.map(function(c){
 var v = item.quantidades[c] || 0;
 total += v;
 somaColuna[c] += v;
-return v;
+return v === 0 ? "" : v;
 });
 
 somaGeral += total;
