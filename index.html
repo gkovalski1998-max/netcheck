@@ -169,7 +169,7 @@ overflow:visible;
 
 <script>
 
-var CHAVE_SALVA = "sepFestival_v2";
+var CHAVE_SALVA = "sepFestival_v3";
 
 var colunas = [
 6,7,8,9,12,13,14,16,17,
@@ -261,29 +261,27 @@ function limparNumero(texto){
 if(!texto) return 0;
 var digitos = String(texto).replace(/\D/g,"");
 if(digitos === "") return 0;
-if(digitos.length > 3){
-digitos = digitos.slice(0, digitos.length - 3);
-}else{
-digitos = "0";
-}
-var valor = parseInt(digitos);
-return isNaN(valor) ? 0 : valor;
+return parseInt(digitos, 10);
 }
 
-function criarRegistro(lista, produto, rotulo, porFardo){
+function criarRegistro(lista, produto, rotulo, porFardo, codigo){
+
 if(!lista[produto]){
+
 lista[produto] = {
-codigo:"SUCO",
-produto:rotulo,
-porFardo:porFardo,
+codigo: codigo || "SUCO",
+produto: rotulo,
+porFardo: porFardo,
 quantidades:{},
 lidas:{},
 sobras:{}
 };
+
 colunas.forEach(function(c){
 lista[produto].quantidades[c] = 0;
 });
 }
+
 return lista[produto];
 }
 
@@ -302,31 +300,59 @@ return "";
 function identificarProduto(texto){
 
 var linhas = texto.toUpperCase().split(/\r?\n/);
+
 var linhaProduto = "";
 var linhaRotulo = "";
+var codigo = "";
 
 linhas.forEach(function(linha){
-if(linha.includes("SUCO FEST")){ linhaProduto = linha; }
-if(linha.includes("ROTULO SUCO") || linha.includes("RÓTULO SUCO")){ linhaRotulo = linha; }
+
+if(linha.includes("SUCO FEST")){
+linhaProduto = linha;
+}
+
+if(linha.includes("ROTULO SUCO") || linha.includes("RÓTULO SUCO")){
+linhaRotulo = linha;
+}
+
 });
 
+if(linhaProduto !== ""){
+
+var m = linhaProduto.match(/(\d[\d.\s]*)\s*[-–]?\s*SUCO/);
+
+if(m){
+codigo = m[1].replace(/\D/g, "");
+}
+}
+
 var sabor = detectarSabor(linhaRotulo);
-if(sabor === ""){ sabor = detectarSabor(linhaProduto); }
+
+if(sabor === ""){
+sabor = detectarSabor(linhaProduto);
+}
 
 var junto = linhaProduto + " " + linhaRotulo;
 var volume = "";
 
 if(junto.includes("250ML")){
 volume = "250ML";
-}else if(junto.includes("1,5L") || junto.includes("1.5L") || junto.includes("15L")){
+}else if(junto.includes("1,5L") || junto.includes("1.5L")){
 volume = "1,5L";
 }else if(junto.includes("900ML")){
 volume = "900ML";
 }
 
-var produto = ("SUCO FESTIVAL " + sabor + " " + volume).replace(/\s+/g," ").trim();
+var produto = ("SUCO FESTIVAL " + sabor + " " + volume)
+.replace(/\s+/g, " ")
+.trim();
 
-return { produto:produto, sabor:sabor, volume:volume };
+return {
+codigo: codigo,
+produto: produto,
+sabor: sabor,
+volume: volume
+};
 }
 
 function unidadesPorFardo(sabor, volume){
@@ -388,8 +414,14 @@ if(ident.sabor === "" || ident.volume === ""){
 log("ATENÇÃO: produto incompleto: " + produto);
 }
 
-var regU = criarRegistro(dados.unidades, produto, produto, porFardo);
-var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo);
+if(ident.codigo === ""){
+log("ATENÇÃO: código do produto não identificado.");
+}else{
+log("Código identificado: " + ident.codigo);
+}
+
+var regU = criarRegistro(dados.unidades, produto, produto, porFardo, ident.codigo);
+var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo, ident.codigo);
 
 var linhas = texto
 .split(/\r?\n/)
@@ -408,8 +440,13 @@ if(/expedi[çc][ãa]o/i.test(linha)){ emExpedicao = true; return; }
 if(/mat[ée]rias primas/i.test(linha)){ emExpedicao = false; return; }
 if(!emExpedicao) return;
 
+if(!/FEST/i.test(linha)){
+log("Linha ignorada: " + linhaOriginal);
+return;
+}
+
 var resultado = linha.match(
-/^\W*([A-Za-z]?)(\d{0,3})\s*[-–]?\s*FESTVAL.*?(\d[\d.,]*)\s*$/
+/^\W*([A-Za-z]?)(\d{0,3})\s*[-–]?\s*.*?(\d[\d.,]*)\s*$/
 );
 
 if(!resultado){
@@ -457,6 +494,7 @@ log("Nenhuma linha de Expedição foi reconhecida.");
 ordens[ordem.chave] = new Date().toLocaleString("pt-BR");
 log(linhasLidas + " linha(s) adicionada(s) — " + ordem.texto + ".");
 log("Produto identificado: " + produto);
+log("Código do produto: " + (ident.codigo || "não identificado"));
 log("Fardos calculados com " + porFardo + " unidade(s) por fardo.");
 
 var faltam = colunas.filter(function(c){ return !regU.lidas[c]; });
@@ -488,7 +526,7 @@ Object.keys(lista).forEach(function(chave){
 var item = lista[chave];
 var total = 0;
 
-var linha = "<tr><td>" + item.codigo + "</td><td style='text-align:left'>" + item.produto + "</td>";
+var linha = "<tr><td>" + (item.codigo || "SUCO") + "</td><td style='text-align:left'>" + item.produto + "</td>";
 
 colunas.forEach(function(c){
 
@@ -544,7 +582,7 @@ var f = dados.fardos[chave];
 
 var faltam = colunas.filter(function(c){ return !u.lidas[c]; });
 
-html += "<p><b>" + u.produto + "</b> (" + u.porFardo + " un/fardo)<br>";
+html += "<p><b>" + (u.codigo || "SUCO") + " — " + u.produto + "</b> (" + u.porFardo + " un/fardo)<br>";
 
 if(faltam.length === 0){
 html += "<span class='ok'>✔ Todas as filiais lidas.</span><br>";
@@ -742,7 +780,7 @@ return v === 0 ? "" : v;
 });
 
 somaGeral += total;
-linhas.push([item.codigo, item.produto].concat(valores).concat([total]));
+linhas.push([item.codigo || "SUCO", item.produto].concat(valores).concat([total]));
 
 });
 
