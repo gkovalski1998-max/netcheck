@@ -1,477 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Separação</title>
-<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root,body.modoImpressao{--bg:#eef3f2;--card:#fff;--txt:#12303a;--mut:#5b7078;--line:#d3dedc;--th:#dcebe8;--alt:#f4f8f7;--tot:#fff1c2;--ger:#d4ecd9;--badbg:#ffcdd2;--badtx:#b71c1c;--warn:#ffe0b2;--okbg:#dcf1e1;--oktx:#1b5e20;--fbg:#fff0dc;--ftx:#9a4a00;--cit:#f08a24;--p1:#0b3c5d;--p2:#1d8a82}
-@media(prefers-color-scheme:dark){:root{--bg:#0d181b;--card:#162429;--txt:#e4eeee;--mut:#8fa6ab;--line:#2a3d43;--th:#21393d;--alt:#1a2b30;--tot:#4a4420;--ger:#21452b;--badbg:#5c1f24;--badtx:#ffb4ab;--warn:#5a3d12;--okbg:#1d3f27;--oktx:#9be0a8;--fbg:#4a3414;--ftx:#ffc780;--p1:#082a40;--p2:#145c57}}
-[hidden]{display:none!important}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:14px 14px 96px;line-height:1.4}
-header{background:linear-gradient(120deg,var(--p1),var(--p2));color:#fff;padding:18px 16px;border-radius:16px;margin-bottom:14px}
-h1{font-size:22px;font-weight:800;letter-spacing:.02em}
-header small{display:block;opacity:.8;margin-top:2px;font-size:13px}
-h2{font-size:16px;margin-bottom:10px}
-.box{background:var(--card);padding:14px;border-radius:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(10,40,50,.08)}
-button{font:inherit;border:0;border-radius:12px;cursor:pointer;padding:12px 16px;font-weight:600;transition:transform .1s}
-button:active{transform:scale(.97)}
-.botao-galeria{display:block;width:100%;padding:20px;font-size:18px;background:var(--cit);color:#2b1600;box-shadow:0 4px 14px rgba(240,138,36,.4)}
-.linha{display:flex;gap:10px;margin-top:10px}
-.sec{flex:1;background:var(--th);color:var(--txt)}
-#arquivos{display:none}
-#prog{margin-top:12px;font-size:13px;color:var(--mut)}
-#progFundo{height:8px;border-radius:8px;background:var(--th);overflow:hidden;margin-bottom:4px}
-#progBar{height:100%;width:0;background:var(--cit);transition:width .3s}
-details{margin-top:12px}
-summary{cursor:pointer;color:var(--mut);font-size:13px}
-.log{height:160px;overflow:auto;background:#0b1214;color:#7CFC9a;padding:10px;font:11px/1.4 monospace;margin-top:8px;border-radius:10px}
-.textoOCR{width:100%;height:110px;margin-top:8px;padding:10px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
-#conferencia{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.vazio{color:var(--mut);font-size:14px}
-.card{border:1px solid var(--line);border-radius:12px;padding:12px}
-.card small{color:var(--mut);margin-left:6px}
-.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;margin:6px 4px 0 0}
-.tag.ok{background:var(--okbg);color:var(--oktx)}
-.tag.falta{background:var(--fbg);color:var(--ftx)}
-.tag.erro{background:var(--badbg);color:var(--badtx);font-weight:700}
-.tag.aviso{background:var(--warn);color:var(--ftx);font-weight:700}
-#abas{display:flex;background:var(--th);border-radius:14px;padding:4px;margin-bottom:14px}
-#abas button{flex:1;background:none;color:var(--mut)}
-#abas button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 6px rgba(10,40,50,.15)}
-.rolagem{overflow:auto;max-height:68vh;border-radius:10px;border:1px solid var(--line)}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 6px;text-align:center;background:var(--card)}
-tbody tr:nth-child(even) td{background:var(--alt)}
-th{background:var(--th);position:sticky;top:0;z-index:2}
-thead th:nth-child(-n+2),tbody td:nth-child(-n+2){position:sticky;z-index:3}
-thead th:nth-child(1),tbody td:nth-child(1){left:0;min-width:54px;max-width:54px}
-thead th:nth-child(2),tbody td:nth-child(2){left:54px;min-width:150px;text-align:left;box-shadow:2px 0 4px rgba(0,0,0,.08)}
-tbody td.edit{min-width:38px}
-td.edit:focus{outline:2px solid var(--cit);background:var(--card)}
-tbody tr td.suspeito{background:var(--warn);font-weight:700}
-tbody tr td.sobra{background:var(--badbg);color:var(--badtx);font-weight:700}
-tbody td.total{background:var(--tot);font-weight:700}
-tfoot td{background:var(--ger);font-weight:700;position:sticky;bottom:0}
-tfoot td:first-child{left:0;z-index:3}
-.dica{font-size:12px;color:var(--mut);margin-top:8px}
-body:not(.modoImpressao).abaFardos #boxUnidades{display:none}
-body:not(.modoImpressao):not(.abaFardos) #boxFardos{display:none}
-#barra{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:10}
-#barra button{flex:1;background:var(--p1);color:#fff}
-#barra button+button{background:var(--cit);color:#2b1600}
-#folha{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
-#folha>div{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-#folha button{display:block;width:100%;margin-top:10px;background:var(--th);color:var(--txt);padding:15px}
-#folha h3{font-size:16px}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#243b43;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;max-width:90%;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
-#toast.on{opacity:1}
-
-@page{size:A4 landscape;margin:8mm}
-#pagina{break-inside:avoid;page-break-inside:avoid}
-body.modoImpressao{background:#fff;color:#000;padding:0;width:max-content}
-body.modoImpressao #boxControles,body.modoImpressao #boxConferencia,body.modoImpressao .dica,body.modoImpressao #abas,body.modoImpressao #barra,body.modoImpressao #folha,body.modoImpressao #toast,body.modoImpressao header small{display:none}
-body.soUnidades #boxFardos{display:none}
-body.soFardos #boxUnidades{display:none}
-body.modoImpressao header{background:#1565c0;padding:6px 10px;margin-bottom:6px;border-radius:8px}
-body.modoImpressao h1{font-size:16px}
-body.modoImpressao .box{box-shadow:none;overflow:visible;padding:6px;margin-bottom:6px}
-body.modoImpressao .rolagem{overflow:visible;max-height:none;border:0}
-body.modoImpressao table{width:auto;font-size:11px;white-space:nowrap}
-body.modoImpressao th,body.modoImpressao td{position:static!important;border:1px solid #000;padding:4px;box-shadow:none}
-body.modoImpressao tbody tr td{background:#fff}
-body.modoImpressao tbody tr td.sobra{background:#ffcdd2}
-body.modoImpressao tbody tr td.suspeito{background:#fff;font-weight:400}
-body.modoImpressao tbody td.total{background:#fff7c0}
-body.modoImpressao *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media print{
-body{background:#fff;padding:0}
-#boxControles,#boxConferencia,.dica,#abas,#barra,#folha,#toast{display:none}
-.box{box-shadow:none;overflow:visible}
-}
-</style>
-</head>
-<body>
-<div id="pagina">
-
-<header><h1>Separação</h1><small>Unidades e fardos por filial</small></header>
-
-<div class="box" id="boxControles">
-<button onclick="abrirSeletor()" class="botao-galeria">📷 Selecionar fotos</button>
-<input type="file" id="arquivos" multiple accept="image/*" onchange="fotosSelecionadas()">
-<div class="linha">
-<button class="sec" onclick="processarArquivos()">Processar</button>
-<button class="sec" onclick="limparTudo()">Limpar</button>
-</div>
-<div id="prog" hidden><div id="progFundo"><div id="progBar"></div></div><span id="progTxt"></span></div>
-<details>
-<summary>Detalhes da leitura</summary>
-<div class="log" id="log"></div>
-<textarea id="textoOCR" class="textoOCR" placeholder="Texto lido pelo OCR aparecerá aqui" readonly></textarea>
-</details>
-</div>
-
-<div class="box" id="boxConferencia">
-<h2>Conferência</h2>
-<div id="conferencia"></div>
-</div>
-
-<div id="abas">
-<button id="abaU" class="on" onclick="mudarAba('unidades')">Unidades</button>
-<button id="abaF" onclick="mudarAba('fardos')">Fardos</button>
-</div>
-
-<div class="box" id="boxUnidades">
-<h2>Unidades</h2>
-<div class="rolagem"><table id="tblUnidades"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-<p class="dica">Toque em um número para corrigir. Os fardos são recalculados sozinhos.</p>
-</div>
-
-<div class="box" id="boxFardos">
-<h2>Fardos</h2>
-<div class="rolagem"><table id="tblFardos"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-<p class="dica">Vermelho: sobra de unidades que não fecham um fardo. Laranja: valor fora do padrão, confira a foto. Se corrigir um fardo, as unidades são recalculadas.</p>
-</div>
-
-</div>
-
-<nav id="barra">
-<button onclick="exportarExcel()">📊 Excel</button>
-<button onclick="document.getElementById('folha').hidden=false">🖨 Imprimir</button>
-</nav>
-
-<div id="folha" hidden onclick="if(event.target===this)this.hidden=true">
-<div>
-<h3>O que imprimir?</h3>
-<button onclick="imprimir('unidades')">Tabela de unidades</button>
-<button onclick="imprimir('fardos')">Tabela de fardos</button>
-<button onclick="imprimir('ambas')">As duas tabelas</button>
-<button onclick="document.getElementById('folha').hidden=true">Cancelar</button>
-</div>
-</div>
-
-<div id="toast"></div>
-
-<script>
-var CHAVE_SALVA = "sepFestival_v2";
-
-var colunas = [6,7,8,9,12,13,14,16,17,18,19,20,22,23,24,27,28,29,31,32,34,35,36,37,38,40,43,44,45,46];
-
-var dados = { unidades:{}, fardos:{} };
-var ordens = {};
-
-var mapaNomes = [
-["BRIGADEIRO",6],["AGUA VERDE",7],["MERCE",8],["BARIG",9],
-["SANTA FELICIDADE",12],["CENTRO CIVICO",13],["CHAMPAGNAT",14],["LOUREN",16],
-["JARDIM SOCIAL",24],["SILVA JARDIM",17],["SIVA JARDIM",17],["PINHAIS",18],
-["TORRES",19],["SHOPPING",20],["REPUBLICA",22],["BATEL",23],["TINGUI",27],
-["CARLOS DE CARVALHO",28],["LINHA VERDE",29],["KENNEDY",31],["ALTO DA XV",32],
-["SJP",34],["PALAZZO",35],["CABRAL",36],["ANITA",37],["ARTHUR",38],["HAUER",40],
-["PARDINHO",43],["BACACH",44],["JUVE",45],["OSORIO",46]
-];
-
-var workerOCR = null;
-
-function log(msg){
-if(/^(⚠|Erro|ATENÇÃO)/.test(msg)){ aviso(msg); }
-var el = document.getElementById("log");
-el.innerHTML += msg + "<br>";
-el.scrollTop = el.scrollHeight;
-}
-
-function salvar(){
-try{ localStorage.setItem(CHAVE_SALVA, JSON.stringify({ dados:dados, ordens:ordens })); }catch(e){}
-}
-
-function carregar(){
-try{
-var s = localStorage.getItem(CHAVE_SALVA);
-if(!s) return;
-var o = JSON.parse(s);
-if(o.dados){ dados = o.dados; }
-if(o.ordens){ ordens = o.ordens; }
-log("Dados anteriores recuperados do celular.");
-}catch(e){}
-}
-
-function montarCabecalhos(){
-var cab = "<tr><th>CÓDIGO</th><th>PRODUTO</th>";
-colunas.forEach(function(c){ cab += "<th>" + c + "</th>"; });
-cab += "<th>TOTAL</th></tr>";
-document.querySelector("#tblUnidades thead").innerHTML = cab;
-document.querySelector("#tblFardos thead").innerHTML = cab;
-}
-
-function abrirSeletor(){
-log("Abrindo seletor de fotos...");
-document.getElementById("arquivos").click();
-}
-
-function fotosSelecionadas(){
-var qtd = document.getElementById("arquivos").files.length;
-log(qtd + " foto(s) selecionada(s).");
-if(qtd > 0){ processarArquivos(); }
-}
-
-function limparNumero(texto){
-if(!texto) return 0;
-var digitos = String(texto).replace(/\D/g,"");
-if(digitos === "") return 0;
-if(digitos.length > 3){
-digitos = digitos.slice(0, digitos.length - 3);
-}else{
-digitos = "0";
-}
-var valor = parseInt(digitos);
-return isNaN(valor) ? 0 : valor;
-}
-
-function criarRegistro(lista, produto, rotulo, porFardo){
-if(!lista[produto]){
-lista[produto] = { codigo:"SUCO", produto:rotulo, porFardo:porFardo, quantidades:{}, lidas:{}, sobras:{} };
-colunas.forEach(function(c){ lista[produto].quantidades[c] = 0; });
-}
-return lista[produto];
-}
-
-function detectarSabor(linha){
-if(linha.includes("TANGERINA")) return "TANGERINA";
-if(linha.includes("LIMONADA")) return "LIMONADA";
-if(linha.includes("LIMAO") || linha.includes("LIMÃO")) return "LIMÃO";
-if(linha.includes("LARANJA")) return "LARANJA";
-if(linha.includes("UVA")) return "UVA";
-if(linha.includes("MARACUJA") || linha.includes("MARACUJÁ")) return "MARACUJÁ";
-if(linha.includes("ABACAXI")) return "ABACAXI";
-if(linha.includes("GOIABA")) return "GOIABA";
-return "";
-}
-
-function identificarProduto(texto){
-var linhas = texto.toUpperCase().split(/\r?\n/);
-var linhaProduto = "";
-var linhaRotulo = "";
-
-linhas.forEach(function(linha){
-if(linha.includes("SUCO FEST")){ linhaProduto = linha; }
-if(linha.includes("ROTULO SUCO") || linha.includes("RÓTULO SUCO")){ linhaRotulo = linha; }
-});
-
-var sabor = detectarSabor(linhaRotulo);
-if(sabor === ""){ sabor = detectarSabor(linhaProduto); }
-
-var junto = linhaProduto + " " + linhaRotulo;
-var volume = "";
-
-if(junto.includes("250ML")){
-volume = "250ML";
-}else if(junto.includes("1,5L") || junto.includes("1.5L") || junto.includes("15L")){
-volume = "1,5L";
-}else if(junto.includes("900ML")){
-volume = "900ML";
-}
-
-var produto = ("SUCO FESTIVAL " + sabor + " " + volume).replace(/\s+/g," ").trim();
-return { produto:produto, sabor:sabor, volume:volume };
-}
-
-function unidadesPorFardo(sabor, volume){
-if(sabor === "LARANJA" && volume === "250ML"){ return 12; }
-return 6;
-}
-
-function corrigirFilial(numero){
-if(numero === 143) return 43;
-if(numero === 144) return 44;
-if(numero === 145) return 45;
-if(numero === 146) return 46;
-return numero;
-}
-
-function descobrirFilial(linha, numeroLido){
-var t = linha.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-for(var i = 0; i < mapaNomes.length; i++){
-if(t.includes(mapaNomes[i][0])){ return mapaNomes[i][1]; }
-}
-if(isNaN(numeroLido)) return 0;
-return corrigirFilial(numeroLido);
-}
-
-function identificarOrdem(texto, file){
-var m = texto.match(/Ordem\s*:?\s*(\d[\d.]*\d)/i);
-var codigo = m ? m[1].replace(/\./g,"") : "";
-var p = texto.match(/\b(\d{1,2})\s+de\s+(\d{1,2})\b/i);
-var pagina = p ? (p[1] + "de" + p[2]) : "";
-
-if(codigo !== "" && pagina !== ""){
-return { chave: codigo + "|" + pagina, texto: "ordem " + codigo + " página " + p[1] + " de " + p[2] };
-}
-return { chave: "arq|" + file.name + "|" + file.size, texto: "arquivo " + file.name };
-}
-
-/* Valores muito diferentes da mediana do produto (provável erro de OCR) */
-function mediana(arr){
-arr.sort(function(a,b){ return a - b; });
-var m = Math.floor(arr.length / 2);
-return arr.length % 2 ? arr[m] : (arr[m-1] + arr[m]) / 2;
-}
-
-function suspeitos(item){
-var out = {};
-var vs = colunas.map(function(c){ return item.quantidades[c] || 0; })
-.filter(function(v){ return v > 0; });
-if(vs.length < 4) return out;
-var med = mediana(vs.slice());
-colunas.forEach(function(c){
-var v = item.quantidades[c] || 0;
-if(v > 0 && (v > med * 5 || v < med / 5)) out[c] = true;
-});
-return out;
-}
-
-function extrairDados(texto, file){
-
-document.getElementById("textoOCR").value = texto;
-
-var ordem = identificarOrdem(texto, file);
-
-if(ordens[ordem.chave]){
-var refazer = confirm("Esta foto já foi processada (" + ordem.texto + ").\n\nProcessar de novo e SOMAR novamente?");
-if(!refazer){
-log("Ignorada (já processada): " + ordem.texto);
-return;
-}
-}
-
-var ident = identificarProduto(texto);
-var produto = ident.produto;
-var porFardo = unidadesPorFardo(ident.sabor, ident.volume);
-
-if(ident.sabor === "" || ident.volume === ""){
-log("ATENÇÃO: produto incompleto: " + produto);
-}
-
-var regU = criarRegistro(dados.unidades, produto, produto, porFardo);
-var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo);
-
-var linhas = texto.split(/\r?\n/)
-.map(function(l){ return l.trim(); })
-.filter(function(l){ return l.length > 2; });
-
-var emExpedicao = false;
-var linhasLidas = 0;
-var filiaisProcessadas = {};
-
-linhas.forEach(function(linhaOriginal){
-
-var linha = linhaOriginal.replace(/\|/g," ").replace(/\s+/g," ").trim();
-
-if(/expedi[çc][ãa]o/i.test(linha)){ emExpedicao = true; return; }
-if(/mat[ée]rias primas/i.test(linha)){ emExpedicao = false; return; }
-if(!emExpedicao) return;
-
-var resultado = linha.match(/^\W*([A-Za-z]?)(\d{0,3})\s*[-–]?\s*FESTVAL.*?(\d[\d.,]*)\s*$/);
-
-if(!resultado){
-log("Linha ignorada: " + linhaOriginal);
-return;
-}
-
-var filial = descobrirFilial(linha, parseInt(resultado[2]));
-var quantidade = limparNumero(resultado[3]);
-
-if(!colunas.includes(filial)){
-log("Filial não encontrada: " + filial + " — " + linhaOriginal);
-return;
-}
-
-if(filiaisProcessadas[filial]){
-log("Filial " + filial + " duplicada na foto, ignorada: " + linhaOriginal);
-return;
-}
-filiaisProcessadas[filial] = true;
-
-regU.quantidades[filial] += quantidade;
-regU.lidas[filial] = true;
-
-regF.quantidades[filial] = Math.floor(regU.quantidades[filial] / porFardo);
-regF.sobras[filial] = regU.quantidades[filial] % porFardo;
-regF.lidas[filial] = true;
-
-linhasLidas++;
-
-var msg = "Filial " + filial + " — " + quantidade + " un — " + Math.floor(quantidade / porFardo) + " fardo(s).";
-if(quantidade % porFardo !== 0){
-msg += " ⚠ sobra de " + (quantidade % porFardo) + " un.";
-}
-log(msg);
-
-});
-
-if(linhasLidas === 0){
-log("Nenhuma linha de Expedição foi reconhecida.");
-}else{
-ordens[ordem.chave] = new Date().toLocaleString("pt-BR");
-log(linhasLidas + " linha(s) adicionada(s) — " + ordem.texto + ".");
-aviso("✔ Foto lida: " + linhasLidas + " linha(s)");
-log("Produto identificado: " + produto);
-log("Fardos calculados com " + porFardo + " unidade(s) por fardo.");
-
-var faltam = colunas.filter(function(c){ return !regU.lidas[c]; });
-if(faltam.length > 0){
-log("Conferência: ainda sem leitura em " + produto + ": " + faltam.join(", "));
-}else{
-log("Conferência: todas as filiais lidas para " + produto + ".");
-}
-
-var sus = Object.keys(suspeitos(regU));
-if(sus.length > 0){
-log("⚠ Valores fora do padrão em " + produto + ", filial(is): " + sus.join(", ") + ". Confira na foto.");
-}
-}
-
-salvar();
-renderizarTabelas();
-}
-
-function renderizarTabela(idTabela, nomeLista){
-
-var lista = dados[nomeLista];
-var tbody = document.querySelector("#" + idTabela + " tbody");
-var tfoot = document.querySelector("#" + idTabela + " tfoot");
-
-tbody.innerHTML = "";
-
-var somaColuna = {};
-colunas.forEach(function(c){ somaColuna[c] = 0; });
-var somaGeral = 0;
-
-Object.keys(lista).forEach(function(chave){
-
-var item = lista[chave];
-var total = 0;
-var sus = suspeitos(item);
-
-var linha = "<tr><td>" + item.codigo + "</td><td style='text-align:left'>" + item.produto + "</td>";
-
-colunas.forEach(function(c){
-
-var v = item.quantidades[c] || 0;
-total += v;
-somaColuna[c] += v;
-
-var classe = "edit";
-var titulo = "";
-var textoCelula = v === 0 ? "" : v;
-
-if(sus[c]){
-classe = "edit suspeito";
-titulo = " title='Valor fora do padrão: confira'";
-}
-
 if(nomeLista === "fardos" && item.sobras && item.sobras[c] > 0){
 classe = "edit sobra";
 titulo = " title='Sobra de " + item.sobras[c] + " un'";
@@ -634,7 +160,6 @@ ctx.putImageData(imgData, 0, 0);
 return canvas;
 }
 
-/* Um único worker, reaproveitado em todas as fotos */
 async function obterWorker(){
 if(!workerOCR){
 log("Carregando OCR (só na primeira vez)...");
@@ -649,13 +174,49 @@ async function processarImagem(file){
 try{
 log("Preparando imagem: " + file.name);
 var canvas = await prepararImagem(file);
-
-log("OCR imagem: " + file.name);
 var w = await obterWorker();
-var resultado = await w.recognize(canvas);
+
+var modos = ["6","4","3"];
+var textoTodos = "";
+var entradas = [];
+var usado = "";
+
+for(var i = 0; i < modos.length; i++){
+log("OCR imagem (modo " + modos[i] + "): " + file.name);
+await w.setParameters({ tessedit_pageseg_mode: modos[i] });
+var r = await w.recognize(canvas);
+var txt = r.data.text;
+textoTodos += "\n" + txt;
+
+var tentativa = parsearExpedicao(txt);
+
+if(tentativa.length > 0){
+    var somaQtd = tentativa.reduce(function(acc, curr){ return acc + curr.quantidade; }, 0);
+    
+    // Só aceita a leitura se a soma das quantidades for maior que zero!
+    if(somaQtd > 0){
+        entradas = tentativa;
+        usado = modos[i];
+        break; 
+    } else if (i === modos.length - 1) {
+        entradas = tentativa; 
+        usado = modos[i];
+    }
+}
+}
+
+if(entradas.length > 0 && usado !== "3"){
+var id = identificarProduto(textoTodos);
+if(id.sabor === "" || id.volume === ""){
+log("Lendo o cabeçalho com outro modo...");
+await w.setParameters({ tessedit_pageseg_mode: "3" });
+var r2 = await w.recognize(canvas);
+textoTodos += "\n" + r2.data.text;
+}
+}
 
 log("OCR concluído: " + file.name);
-extrairDados(resultado.data.text, file);
+extrairDados(textoTodos, file, entradas);
 }catch(erro){
 log("Erro na imagem " + file.name + ": " + erro.message);
 }
@@ -754,7 +315,6 @@ XLSX.writeFile(wb, nome);
 log("Excel exportado: " + nome);
 }
 
-/* modo: "unidades", "fardos" ou "ambas" */
 function imprimir(modo){
 document.getElementById("folha").hidden = true;
 
@@ -793,7 +353,6 @@ if(document.body.classList.contains("modoImpressao")){
 sairModoImpressao();
 }
 });
-
 
 var pI = 0, pN = 1, tT;
 
