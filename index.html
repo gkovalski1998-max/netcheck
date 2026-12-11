@@ -72,6 +72,10 @@ body:not(.modoImpressao):not(.abaFardos) #boxFardos{display:none}
 #toast.on{opacity:1}
 #dataImpressao{display:none}
 body.modoImpressao #dataImpressao{display:block;font-size:12px;margin-top:3px;font-weight:600}
+body.modoImpressao #boxAtivarCav{display:none}
+body.modoImpressao #boxCascavel{display:none}
+body.modoImpressao.showCav #boxCascavel{display:block}
+body.soCascavel #boxUnidades,body.soCascavel #boxFardos{display:none}
 
 @page{size:A4 landscape;margin:8mm}
 #pagina{break-inside:avoid;page-break-inside:avoid}
@@ -140,6 +144,18 @@ body{background:#fff;padding:0}
 <p class="dica">Vermelho: sobra de unidades que não fecham um fardo. Laranja: valor fora do padrão, confira a foto. Se corrigir um fardo, as unidades são recalculadas.</p>
 </div>
 
+<div class="box" id="boxAtivarCav">
+<button id="btnCascavel" class="sec" style="width:100%" onclick="alternarCascavel()">➕ Ativar Separação Cascavel</button>
+</div>
+
+<div class="box" id="boxCascavel" hidden>
+<h2>Separação Cascavel — Unidades</h2>
+<div class="rolagem"><table id="tblCavUnidades"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+<h2 style="margin-top:16px">Separação Cascavel — Fardos</h2>
+<div class="rolagem"><table id="tblCavFardos"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+<p class="dica">Digite os valores nas células. As unidades e os fardos se recalculam automaticamente.</p>
+</div>
+
 </div>
 
 <nav id="barra">
@@ -152,7 +168,10 @@ body{background:#fff;padding:0}
 <h3>O que imprimir?</h3>
 <button onclick="imprimir('unidades')">Tabela de unidades</button>
 <button onclick="imprimir('fardos')">Tabela de fardos</button>
-<button onclick="imprimir('ambas')">As duas tabelas</button>
+<button onclick="imprimir('ambas')">As duas tabelas (Unidades + Fardos)</button>
+<button onclick="imprimir('cascavel')">Tabela Cascavel</button>
+<button onclick="imprimir('fardos_cav')">Fardos + Cascavel</button>
+<button onclick="imprimir('tudo')">Todas (Unidades + Fardos + Cascavel)</button>
 <button onclick="document.getElementById('folha').hidden=true">Cancelar</button>
 </div>
 </div>
@@ -166,6 +185,17 @@ var colunas = [6,7,8,9,12,13,14,16,17,18,19,20,22,23,24,27,28,29,31,32,34,35,36,
 
 var dados = { unidades:{}, fardos:{} };
 var ordens = {};
+
+var dadosCascavel = { unidades:{}, fardos:{} };
+var cavAtiva = false;
+var colunasCascavel = [1,2,3,4,10,33];
+var produtosCascavel = [
+{nome:"LARANJA 250ML", codigo:"1899767", porFardo:12},
+{nome:"LARANJA 900ML", codigo:"1591215", porFardo:6},
+{nome:"LARANJA 1,5L", codigo:"1899766", porFardo:6},
+{nome:"TANGERINA 900ML", codigo:"1649647", porFardo:6},
+{nome:"LIMONADA 900ML", codigo:"1803670", porFardo:6}
+];
 
 var mapaNomes = [
 ["BRIGADEIRO",6],["AGUA VERDE",7],["MERCE",8],["BARIG",9],
@@ -199,7 +229,7 @@ el.scrollTop = el.scrollHeight;
 }
 
 function salvar(){
-try{ localStorage.setItem(CHAVE_SALVA, JSON.stringify({ dados:dados, ordens:ordens })); }catch(e){}
+try{ localStorage.setItem(CHAVE_SALVA, JSON.stringify({ dados:dados, ordens:ordens, cav:dadosCascavel })); }catch(e){}
 }
 
 function carregar(){
@@ -209,6 +239,7 @@ if(!s) return;
 var o = JSON.parse(s);
 if(o.dados){ dados = o.dados; }
 if(o.ordens){ ordens = o.ordens; }
+if(o.cav){ dadosCascavel = o.cav; }
 log("Dados anteriores recuperados do celular.");
 }catch(e){}
 }
@@ -325,13 +356,14 @@ var m = Math.floor(arr.length / 2);
 return arr.length % 2 ? arr[m] : (arr[m-1] + arr[m]) / 2;
 }
 
-function suspeitos(item){
+function suspeitos(item, cols){
+cols = cols || colunas;
 var out = {};
-var vs = colunas.map(function(c){ return item.quantidades[c] || 0; })
+var vs = cols.map(function(c){ return item.quantidades[c] || 0; })
 .filter(function(v){ return v > 0; });
 if(vs.length < 4) return out;
 var med = mediana(vs.slice());
-colunas.forEach(function(c){
+cols.forEach(function(c){
 var v = item.quantidades[c] || 0;
 if(v > 0 && (v > med * 5 || v < med / 5)) out[c] = true;
 });
@@ -574,10 +606,92 @@ html += "</div></div>";
 el.innerHTML = html;
 }
 
+function iniciarCascavel(){
+produtosCascavel.forEach(function(p){
+if(!dadosCascavel.unidades[p.nome]){
+dadosCascavel.unidades[p.nome] = { codigo:p.codigo, produto:p.nome, porFardo:p.porFardo, quantidades:{}, lidas:{}, sobras:{} };
+colunasCascavel.forEach(function(c){ dadosCascavel.unidades[p.nome].quantidades[c] = 0; });
+}
+if(!dadosCascavel.fardos[p.nome]){
+dadosCascavel.fardos[p.nome] = { codigo:p.codigo, produto:p.nome + " — FARDO COM " + p.porFardo + " UN", porFardo:p.porFardo, quantidades:{}, lidas:{}, sobras:{} };
+colunasCascavel.forEach(function(c){ dadosCascavel.fardos[p.nome].quantidades[c] = 0; });
+}
+});
+}
+
+function renderizarTabelaGenerica(idTabela, listaObj, cols, nomeLista){
+var thead = document.querySelector("#" + idTabela + " thead");
+var tbody = document.querySelector("#" + idTabela + " tbody");
+var tfoot = document.querySelector("#" + idTabela + " tfoot");
+
+var cab = "<tr><th>CÓDIGO</th><th>PRODUTO</th>";
+cols.forEach(function(c){ cab += "<th>" + c + "</th>"; });
+cab += "<th>TOTAL</th></tr>";
+thead.innerHTML = cab;
+
+tbody.innerHTML = "";
+var somaColuna = {};
+cols.forEach(function(c){ somaColuna[c] = 0; });
+var somaGeral = 0;
+var ehFardo = (nomeLista === "cf");
+
+Object.keys(listaObj).forEach(function(chave){
+var item = listaObj[chave];
+var total = 0;
+var sus = suspeitos(item, cols);
+var linha = "<tr><td>" + (item.codigo || "") + "</td><td style='text-align:left'>" + item.produto + "</td>";
+cols.forEach(function(c){
+var v = item.quantidades[c] || 0;
+total += v;
+somaColuna[c] += v;
+var classe = "edit";
+var titulo = "";
+var textoCelula = v === 0 ? "" : v;
+if(sus[c]){ classe = "edit suspeito"; titulo = " title='Valor fora do padrão: confira'"; }
+if(ehFardo && item.sobras && item.sobras[c] > 0){ classe = "edit sobra"; titulo = " title='Sobra de " + item.sobras[c] + " un'"; }
+linha += "<td class='" + classe + "'" + titulo +
+" contenteditable='true' inputmode='numeric'" +
+" data-lista='" + nomeLista + "'" +
+" data-chave='" + encodeURIComponent(chave) + "'" +
+" data-col='" + c + "'>" + textoCelula + "</td>";
+});
+somaGeral += total;
+linha += "<td class='total'>" + total + "</td></tr>";
+tbody.innerHTML += linha;
+});
+
+var rodape = "<tr class='geral'><td colspan='2'>TOTAL GERAL</td>";
+cols.forEach(function(c){ rodape += "<td>" + somaColuna[c] + "</td>"; });
+rodape += "<td>" + somaGeral + "</td></tr>";
+tfoot.innerHTML = Object.keys(listaObj).length > 0 ? rodape : "";
+}
+
+function renderizarCascavel(){
+iniciarCascavel();
+renderizarTabelaGenerica("tblCavUnidades", dadosCascavel.unidades, colunasCascavel, "cu");
+renderizarTabelaGenerica("tblCavFardos", dadosCascavel.fardos, colunasCascavel, "cf");
+}
+
+function alternarCascavel(){
+var box = document.getElementById("boxCascavel");
+var btn = document.getElementById("btnCascavel");
+box.hidden = !box.hidden;
+cavAtiva = !box.hidden;
+btn.textContent = box.hidden ? "➕ Ativar Separação Cascavel" : "✖ Fechar Separação Cascavel";
+if(!box.hidden){ renderizarCascavel(); }
+}
+
 function renderizarTabelas(){
 renderizarTabela("tblUnidades", "unidades");
 renderizarTabela("tblFardos", "fardos");
 renderizarConferencia();
+renderizarCascavel();
+}
+
+function resolverLista(nomeLista){
+if(nomeLista === "cu") return { obj: dadosCascavel, tipo: "unidades" };
+if(nomeLista === "cf") return { obj: dadosCascavel, tipo: "fardos" };
+return { obj: dados, tipo: nomeLista };
 }
 
 document.addEventListener("focusout", function(e){
@@ -590,7 +704,8 @@ var nomeLista = td.getAttribute("data-lista");
 var chave = decodeURIComponent(td.getAttribute("data-chave"));
 var col = parseInt(td.getAttribute("data-col"));
 
-var item = dados[nomeLista][chave];
+var info = resolverLista(nomeLista);
+var item = info.obj[info.tipo][chave];
 if(!item) return;
 
 var novo = parseInt(String(td.textContent).replace(/\D/g,""));
@@ -605,8 +720,8 @@ return;
 item.quantidades[col] = novo;
 item.lidas[col] = true;
 
-if(nomeLista === "unidades"){
-var f = dados.fardos[chave];
+if(info.tipo === "unidades"){
+var f = info.obj.fardos[chave];
 if(f){
 f.quantidades[col] = Math.floor(novo / item.porFardo);
 f.sobras[col] = novo % item.porFardo;
@@ -614,14 +729,14 @@ f.lidas[col] = true;
 }
 }else{
 item.sobras[col] = 0;
-var u = dados.unidades[chave];
+var u = info.obj.unidades[chave];
 if(u){
 u.quantidades[col] = novo * item.porFardo;
 u.lidas[col] = true;
 }
 }
 
-log("Corrigido manualmente: " + item.produto + " filial " + col + " = " + novo + (nomeLista === "fardos" ? " fardo(s)" : " un"));
+log("Corrigido manualmente: " + item.produto + " filial " + col + " = " + novo + (info.tipo === "fardos" ? " fardo(s)" : " un"));
 
 salvar();
 renderizarTabelas();
@@ -771,6 +886,30 @@ renderizarTabelas();
 log("Dados limpos.");
 }
 
+function gerarLinhas(lista, cols){
+var linhas = [["CÓDIGO","PRODUTO"].concat(cols).concat(["TOTAL"])];
+var somaColuna = {};
+cols.forEach(function(c){ somaColuna[c] = 0; });
+var somaGeral = 0;
+Object.keys(lista).forEach(function(chave){
+var item = lista[chave];
+var total = 0;
+var valores = cols.map(function(c){
+var v = item.quantidades[c] || 0;
+total += v;
+somaColuna[c] += v;
+return v === 0 ? "" : v;
+});
+somaGeral += total;
+linhas.push([item.codigo || "", item.produto].concat(valores).concat([total]));
+});
+var rodape = ["", "TOTAL GERAL"];
+cols.forEach(function(c){ rodape.push(somaColuna[c]); });
+rodape.push(somaGeral);
+linhas.push(rodape);
+return linhas;
+}
+
 function exportarExcel(){
 
 var wb = XLSX.utils.book_new();
@@ -812,6 +951,11 @@ return linhas;
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("unidades")), "UNIDADES");
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("fardos")), "FARDOS");
 
+if(Object.keys(dadosCascavel.unidades).length > 0){
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.unidades, colunasCascavel)), "CASCAVEL UN");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.fardos, colunasCascavel)), "CASCAVEL FAR");
+}
+
 var hoje = new Date();
 var dd = String(hoje.getDate()).padStart(2,"0");
 var mm = String(hoje.getMonth() + 1).padStart(2,"0");
@@ -831,9 +975,18 @@ document.getElementById("dataImpressao").textContent = "Impresso em " + hoje.toL
 
 var pagina = document.getElementById("pagina");
 
-document.body.classList.remove("soUnidades","soFardos");
+document.body.classList.remove("soUnidades","soFardos","soCascavel","showCav");
 if(modo === "unidades"){ document.body.classList.add("soUnidades"); }
 if(modo === "fardos"){ document.body.classList.add("soFardos"); }
+if(modo === "cascavel"){ document.body.classList.add("soCascavel", "showCav"); }
+if(modo === "fardos_cav"){ document.body.classList.add("soUnidades", "showCav"); }
+if(modo === "tudo"){ document.body.classList.add("showCav"); }
+
+if(modo === "cascavel" || modo === "fardos_cav" || modo === "tudo"){
+iniciarCascavel();
+renderizarCascavel();
+document.getElementById("boxCascavel").hidden = false;
+}
 
 document.body.classList.add("modoImpressao");
 pagina.style.zoom = 1;
@@ -852,8 +1005,12 @@ setTimeout(function(){ window.print(); }, 300);
 }
 
 function sairModoImpressao(){
-document.body.classList.remove("modoImpressao","soUnidades","soFardos");
+document.body.classList.remove("modoImpressao","soUnidades","soFardos","soCascavel","showCav");
 document.getElementById("pagina").style.zoom = 1;
+if(!cavAtiva){
+document.getElementById("boxCascavel").hidden = true;
+document.getElementById("btnCascavel").textContent = "➕ Ativar Separação Cascavel";
+}
 }
 
 window.addEventListener("afterprint", sairModoImpressao);
