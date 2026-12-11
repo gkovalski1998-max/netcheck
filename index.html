@@ -70,6 +70,8 @@ body:not(.modoImpressao):not(.abaFardos) #boxFardos{display:none}
 #folha h3{font-size:16px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#243b43;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;max-width:90%;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 #toast.on{opacity:1}
+#dataImpressao{display:none}
+body.modoImpressao #dataImpressao{display:block;font-size:12px;margin-top:3px;font-weight:600}
 
 @page{size:A4 landscape;margin:8mm}
 #pagina{break-inside:avoid;page-break-inside:avoid}
@@ -77,6 +79,7 @@ body.modoImpressao{background:#fff;color:#000;padding:0;width:max-content}
 body.modoImpressao #boxControles,body.modoImpressao #boxConferencia,body.modoImpressao .dica,body.modoImpressao #abas,body.modoImpressao #barra,body.modoImpressao #folha,body.modoImpressao #toast,body.modoImpressao header small{display:none}
 body.soUnidades #boxFardos{display:none}
 body.soFardos #boxUnidades{display:none}
+body.modoImpressao body{background:#fff}
 body.modoImpressao header{background:#1565c0;padding:6px 10px;margin-bottom:6px;border-radius:8px}
 body.modoImpressao h1{font-size:16px}
 body.modoImpressao .box{box-shadow:none;overflow:visible;padding:6px;margin-bottom:6px}
@@ -98,7 +101,7 @@ body{background:#fff;padding:0}
 <body>
 <div id="pagina">
 
-<header><h1>Separação</h1><small>Unidades e fardos por filial</small></header>
+<header><h1>Separação</h1><small>Unidades e fardos por filial</small><div id="dataImpressao"></div></header>
 
 <div class="box" id="boxControles">
 <button onclick="abrirSeletor()" class="botao-galeria">📷 Selecionar fotos</button>
@@ -174,6 +177,18 @@ var mapaNomes = [
 ["PARDINHO",43],["BACACH",44],["JUVE",45],["OSORIO",46]
 ];
 
+/* CÓDIGOS POR PRODUTO (sabor + volume) */
+function codigoProduto(sabor, volume){
+var mapa = {
+"LARANJA|250ML": "1899767",
+"LARANJA|900ML": "1591215",
+"LARANJA|1,5L":  "1899766",
+"LIMONADA|900ML": "1803670",
+"TANGERINA|900ML": "1649647"
+};
+return mapa[sabor + "|" + volume] || "";
+}
+
 var workerOCR = null;
 
 function log(msg){
@@ -230,9 +245,9 @@ var valor = parseInt(digitos);
 return isNaN(valor) ? 0 : valor;
 }
 
-function criarRegistro(lista, produto, rotulo, porFardo){
+function criarRegistro(lista, produto, rotulo, porFardo, codigo){
 if(!lista[produto]){
-lista[produto] = { codigo:"SUCO", produto:rotulo, porFardo:porFardo, quantidades:{}, lidas:{}, sobras:{} };
+lista[produto] = { codigo:codigo || "", produto:rotulo, porFardo:porFardo, quantidades:{}, lidas:{}, sobras:{} };
 colunas.forEach(function(c){ lista[produto].quantidades[c] = 0; });
 }
 return lista[produto];
@@ -274,7 +289,8 @@ volume = "1,5L";
 volume = "900ML";
 }
 
-var produto = ("SUCO FESTIVAL " + sabor + " " + volume).replace(/\s+/g," ").trim();
+/* Nome abreviado: só o sabor + volume (ex.: LARANJA 250ML) */
+var produto = (sabor + " " + volume).replace(/\s+/g," ").trim();
 return { produto:produto, sabor:sabor, volume:volume };
 }
 
@@ -322,9 +338,6 @@ if(v > 0 && (v > med * 5 || v < med / 5)) out[c] = true;
 return out;
 }
 
-/* =========================================================
-   FUNÇÃO CORRIGIDA - TRATA ESPAÇOS E ZEROS EXTRAS (144 000)
-   ========================================================= */
 function parsearExpedicao(texto){
     var saida = [];
 
@@ -332,36 +345,29 @@ function parsearExpedicao(texto){
         var linha = bruta.replace(/\|/g," ").replace(/\s+/g," ").trim();
         if(linha.length < 3) return;
 
-        // Ignora cabeçalhos e lixos
         if(/Filial.*Qtd/i.test(linha) || /Expedição/i.test(linha) || /Unidade/i.test(linha) || /Produto/i.test(linha) || /Matéria/i.test(linha) || /Descrição/i.test(linha)) return;
 
-        // Acha a filial no começo da linha (ex: 16-FESTVAL)
         var matchFilial = linha.match(/^\W*(\d{1,3})\s*[-–—_=~]?\s*([A-Za-z]{3,})/i);
-        
+
         if(matchFilial){
             var filialLida = parseInt(matchFilial[1], 10);
             var filialCorrigida = corrigirFilial(filialLida);
-            
-            // Pega a string inteira da linha e tira tudo que não for número ou espaço
+
             var linhaLimpa = linha.replace(/[^\d\s]/g, ' ').trim();
             var blocosNumeros = linhaLimpa.split(/\s+/);
-            
+
             var quantidade = 0;
-            
-            // Pega o último bloco de números da linha (que é onde fica a quantidade real)
+
             if (blocosNumeros.length > 0) {
                 var ultimoBloco = blocosNumeros[blocosNumeros.length - 1];
-                
-                // Se for 144000, pega só os 3 primeiros dígitos (144)
+
                 if (ultimoBloco.length >= 4) {
                     quantidade = parseInt(ultimoBloco.substring(0, 3), 10);
                 } 
-                // Se o robô separou em "144" e "000", ele vai pegar o "000" como último bloco, então pegamos o penúltimo
                 else if (ultimoBloco === "000" && blocosNumeros.length > 1) {
                     var penultimoBloco = blocosNumeros[blocosNumeros.length - 2];
                     quantidade = parseInt(penultimoBloco, 10);
                 } 
-                // Se for um número normal (ex: 144)
                 else {
                     quantidade = parseInt(ultimoBloco, 10);
                 }
@@ -392,13 +398,17 @@ return;
 var ident = identificarProduto(texto);
 var produto = ident.produto;
 var porFardo = unidadesPorFardo(ident.sabor, ident.volume);
+var codigo = codigoProduto(ident.sabor, ident.volume);
 
 if(ident.sabor === "" || ident.volume === ""){
 log("ATENÇÃO: produto incompleto: " + produto);
 }
+if(codigo === ""){
+log("ATENÇÃO: sem código cadastrado para " + produto);
+}
 
-var regU = criarRegistro(dados.unidades, produto, produto, porFardo);
-var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo);
+var regU = criarRegistro(dados.unidades, produto, produto, porFardo, codigo);
+var regF = criarRegistro(dados.fardos, produto, produto + " — FARDO COM " + porFardo + " UN", porFardo, codigo);
 
 var linhasLidas = 0;
 var filiaisProcessadas = {};
@@ -442,7 +452,7 @@ log("Nenhuma linha de Expedição foi reconhecida.");
 ordens[ordem.chave] = new Date().toLocaleString("pt-BR");
 log(linhasLidas + " linha(s) adicionada(s) — " + ordem.texto + ".");
 aviso("✔ Foto lida: " + linhasLidas + " linha(s)");
-log("Produto identificado: " + produto);
+log("Produto identificado: " + produto + (codigo ? " (código " + codigo + ")" : ""));
 log("Fardos calculados com " + porFardo + " unidade(s) por fardo.");
 
 var faltam = colunas.filter(function(c){ return !regU.lidas[c]; });
@@ -480,7 +490,7 @@ var item = lista[chave];
 var total = 0;
 var sus = suspeitos(item);
 
-var linha = "<tr><td>" + item.codigo + "</td><td style='text-align:left'>" + item.produto + "</td>";
+var linha = "<tr><td>" + (item.codigo || "") + "</td><td style='text-align:left'>" + item.produto + "</td>";
 
 colunas.forEach(function(c){
 
@@ -551,7 +561,7 @@ if(f.sobras && f.sobras[c] > 0){ sobras.push(c + " (" + f.sobras[c] + " un)"); }
 var sus = suspeitos(u);
 var listaSus = Object.keys(sus).map(function(c){ return c + " (" + u.quantidades[c] + " un)"; });
 
-html += "<div class='card'><b>" + u.produto + "</b><small>" + u.porFardo + " un/fardo</small><div>";
+html += "<div class='card'><b>" + u.produto + "</b><small>" + (u.codigo ? "cód " + u.codigo + " · " : "") + u.porFardo + " un/fardo</small><div>";
 html += faltam.length === 0
 ? "<span class='tag ok'>✔ Todas as filiais lidas</span>"
 : "<span class='tag falta'>Faltam: " + faltam.join(", ") + "</span>";
@@ -691,8 +701,7 @@ var tentativa = parsearExpedicao(txt);
 
 if(tentativa.length > 0){
     var somaQtd = tentativa.reduce(function(acc, curr){ return acc + curr.quantidade; }, 0);
-    
-    // Só aceita a leitura se a soma das quantidades for maior que zero!
+
     if(somaQtd > 0){
         entradas = tentativa;
         usado = modos[i];
@@ -788,7 +797,7 @@ return v === 0 ? "" : v;
 });
 
 somaGeral += total;
-linhas.push([item.codigo, item.produto].concat(valores).concat([total]));
+linhas.push([item.codigo || "", item.produto].concat(valores).concat([total]));
 
 });
 
@@ -816,6 +825,9 @@ log("Excel exportado: " + nome);
 
 function imprimir(modo){
 document.getElementById("folha").hidden = true;
+
+var hoje = new Date();
+document.getElementById("dataImpressao").textContent = "Impresso em " + hoje.toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" });
 
 var pagina = document.getElementById("pagina");
 
