@@ -380,9 +380,28 @@ function parsearExpedicao(texto){
         if(/Filial.*Qtd/i.test(linha) || /Expedição/i.test(linha) || /Unidade/i.test(linha) || /Produto/i.test(linha) || /Matéria/i.test(linha) || /Descrição/i.test(linha)) return;
 
         var matchFilial = linha.match(/^\W*(\d{1,3})\s*[-–—_=~]?\s*([A-Za-z]{3,})/i);
+        var filialLida = null;
 
         if(matchFilial){
-            var filialLida = parseInt(matchFilial[1], 10);
+            filialLida = parseInt(matchFilial[1], 10);
+        }else{
+            /* Reserva 1: corrige letras confundidas com números no início da linha */
+            var ini = linha.match(/^\W*([0-9OoIl|BSZ]{1,3})\s*[-–—_=~]?\s*[A-Za-z]{3,}/);
+            if(ini){
+                var fix = ini[1].replace(/[Oo]/g,"0").replace(/[Il|]/g,"1")
+                                .replace(/B/g,"8").replace(/S/g,"5").replace(/Z/g,"2");
+                if(/^\d+$/.test(fix)){ filialLida = parseInt(fix, 10); }
+            }
+            /* Reserva 2: identifica a loja pelo nome */
+            if(filialLida === null || isNaN(filialLida) || colunas.indexOf(corrigirFilial(filialLida)) === -1){
+                var up = linha.toUpperCase();
+                for(var k = 0; k < mapaNomes.length; k++){
+                    if(up.indexOf(mapaNomes[k][0]) !== -1){ filialLida = mapaNomes[k][1]; break; }
+                }
+            }
+        }
+
+        if(filialLida !== null && !isNaN(filialLida)){
             var filialCorrigida = corrigirFilial(filialLida);
 
             var linhaLimpa = linha.replace(/[^\d\s]/g, ' ').trim();
