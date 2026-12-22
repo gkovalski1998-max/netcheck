@@ -76,6 +76,7 @@ body.modoImpressao #boxAtivarCav{display:none}
 body.modoImpressao #boxCascavel{display:none}
 body.modoImpressao.showCav #boxCascavel{display:block}
 body.soCascavel #boxUnidades,body.soCascavel #boxFardos{display:none}
+body.modoImpressao #boxCascavel tr.vazia{display:none}
 
 @page{size:A4 landscape;margin:8mm}
 #pagina{break-inside:avoid;page-break-inside:avoid}
@@ -676,6 +677,11 @@ linha += "<td class='" + classe + "'" + titulo +
 });
 somaGeral += total;
 linha += "<td class='total'>" + total + "</td></tr>";
+
+/* Linha sem nada digitado não sai na impressão */
+var temSobra = cols.some(function(c){ return item.sobras && item.sobras[c] > 0; });
+if(total === 0 && !temSobra){ linha = linha.replace("<tr>", "<tr class='vazia'>"); }
+
 tbody.innerHTML += linha;
 });
 
@@ -759,6 +765,28 @@ log("Corrigido manualmente: " + item.produto + " filial " + col + " = " + novo +
 
 salvar();
 renderizarTabelas();
+});
+
+/* Enter na tabela Cascavel: salva e desce para a linha de baixo */
+document.addEventListener("keydown", function(e){
+if(e.key !== "Enter") return;
+var td = e.target;
+if(!td.matches || !td.matches("#boxCascavel td.edit")) return;
+
+e.preventDefault();
+
+var idTabela = td.closest("table").id;
+var linha = td.parentNode.sectionRowIndex;
+var col = td.getAttribute("data-col");
+
+td.blur();
+
+var tr = document.querySelector("#" + idTabela + " tbody").rows[linha + 1];
+if(!tr) return;
+
+var proxima = tr.querySelector('td[data-col="' + col + '"]');
+proxima.focus();
+window.getSelection().selectAllChildren(proxima);
 });
 
 function carregarImagem(file){
