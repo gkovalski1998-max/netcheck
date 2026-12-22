@@ -83,7 +83,8 @@ body.soCascavel #boxUnidades,body.soCascavel #boxFardos{display:none}
 body:not(.modoImpressao) #painel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 #painel div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:0 2px 10px rgba(10,40,50,.08)}
 #painel b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-#painel span{font-size:12px;color:var(--mut)}
+#painel span{display:block;font-size:12px;color:var(--mut)}
+#painel small{display:block;font-size:11px;color:var(--p2);font-weight:600;margin-top:2px}
 body:not(.modoImpressao) #pDet:not(:empty){display:block;margin:0 0 14px;padding:12px 14px;font-size:13px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 body:not(.modoImpressao) #pDet p{margin:3px 0}
 body:not(.modoImpressao) #busca{display:block;width:100%;padding:12px 16px;margin-bottom:14px;font:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
@@ -123,8 +124,8 @@ body{background:#fff;padding:0}
 <header><h1>Separação</h1><small>Unidades e fardos por filial</small><div id="dataImpressao"></div></header>
 
 <div id="painel">
-<div><b id="pUn">0</b><span>Unidades</span></div>
-<div><b id="pFd">0</b><span>Fardos</span></div>
+<div><b id="pChapas">0</b><span>Chapas</span></div>
+<div><b id="pFd">0</b><span>Fardos</span><small id="pTempo">⏱ 0 min (2 pessoas)</small></div>
 <div><b id="pPal">0</b><span>Pallets</span></div>
 </div>
 <div id="pDet"></div>
@@ -231,13 +232,17 @@ var mapaNomes = [
 ["PARDINHO",43],["BACACH",44],["JUVE",45],["OSORIO",46]
 ];
 
-/* REGRAS DE PALLET: lastro = fardos por camada, altura = camadas */
-var MAX_CAMADAS = 6;
+/* REGRAS DE PALLET: lastro = fardos por camada, altura = camadas, chapaACada = 1 chapa na base + 1 a cada N camadas */
 var REGRAS_PALLET = {
-"250ML": { lastro:31, altura:7 },
-"900ML": { lastro:25, altura:5 },
-"1,5L":  { lastro:20, altura:5 }
+"250ML": { lastro:31, altura:7, chapaACada:2 }, // 217 fardos/pallet | 1 base + 1 a cada 2 lastros
+"900ML": { lastro:25, altura:5, chapaACada:2 }, // 125 fardos/pallet | 1 base + 1 a cada 2 lastros
+"1,5L":  { lastro:20, altura:5, chapaACada:1 }  // 100 fardos/pallet | 1 base + 1 por lastro
 };
+
+/* PARÂMETROS DE TEMPO MÉDIO (sempre considerando 2 pessoas separando, rebatendo e montando pallet) */
+var QTD_PESSOAS = 2;
+var SEG_POR_FARDO = 12;      // média de 12s por fardo (pegar, rebater e posicionar) para 1 pessoa
+var MIN_POR_PALLET = 3;      // média de 3 min por pallet (base, chapa, ajuste/finalização) para 1 pessoa
 
 /* CÓDIGOS POR PRODUTO (sabor + volume) */
 function codigoProduto(sabor, volume){
@@ -352,7 +357,6 @@ volume = "1,5L";
 volume = "900ML";
 }
 
-/* Nome abreviado: só o sabor + volume (ex.: LARANJA 250ML) */
 var produto = (sabor + " " + volume).replace(/\s+/g," ").trim();
 return { produto:produto, sabor:sabor, volume:volume };
 }
@@ -417,14 +421,12 @@ function parsearExpedicao(texto){
         if(matchFilial){
             filialLida = parseInt(matchFilial[1], 10);
         }else{
-            /* Reserva 1: corrige letras confundidas com números no início da linha */
             var ini = linha.match(/^\W*([0-9OoIl|BSZ]{1,3})\s*[-–—_=~]?\s*[A-Za-z]{3,}/);
             if(ini){
                 var fix = ini[1].replace(/[Oo]/g,"0").replace(/[Il|]/g,"1")
                                 .replace(/B/g,"8").replace(/S/g,"5").replace(/Z/g,"2");
                 if(/^\d+$/.test(fix)){ filialLida = parseInt(fix, 10); }
             }
-            /* Reserva 2: identifica a loja pelo nome */
             if(filialLida === null || isNaN(filialLida) || colunas.indexOf(corrigirFilial(filialLida)) === -1){
                 var up = linha.toUpperCase();
                 for(var k = 0; k < mapaNomes.length; k++){
@@ -756,34 +758,28 @@ linhas.push({ produto:produto, porLoja:porLoja });
 return linhas;
 }
 
-function somarUnidadesDaTabela(idTabela){
-var tbl = document.getElementById(idTabela);
-if(!tbl) return 0;
-var cab = Array.from(tbl.querySelectorAll("thead th")).map(function(th){ return th.textContent.trim(); });
-var idxInicio = 2;
-var idxFim = cab.length - 1;
-var soma = 0;
-tbl.querySelectorAll("tbody tr").forEach(function(tr){
-var cells = tr.cells;
-if(!cells || cells.length <= idxFim) return;
-for(var i = idxInicio; i < idxFim; i++){
-var v = parseInt(String(cells[i].textContent).replace(/\D/g, ""), 10);
-if(!isNaN(v) && v > 0){ soma += v; }
+function formatarTempo(minutosTotal){
+var m = Math.ceil(minutosTotal);
+if(m < 60) return m + " min";
+var h = Math.floor(m / 60);
+var rm = m % 60;
+return rm > 0 ? (h + "h " + rm + "min") : (h + "h");
 }
-});
-return soma;
+
+function calcularChapas(camadas, chapaACada){
+if(camadas <= 0) return 0;
+return 1 + Math.floor(camadas / chapaACada);
 }
 
 function atualizarPainel(){
-var un = somarUnidadesDaTabela("tblUnidades");
-var fd = 0, semRegra = 0;
+var fd = 0, semRegra = 0, totalChapas = 0;
 var porVolume = { "250ML":0, "900ML":0, "1,5L":0 };
+var chapasPorVolume = { "250ML":0, "900ML":0, "1,5L":0 };
 var porLoja = {};
 
 var tabelasFardos = [lerFardosDaTabela("tblFardos")];
 var boxCav = document.getElementById("boxCascavel");
 if(boxCav && !boxCav.hidden){
-un += somarUnidadesDaTabela("tblCavUnidades");
 tabelasFardos.push(lerFardosDaTabela("tblCavFardos"));
 }
 
@@ -818,26 +814,45 @@ var palletsLoja = 0;
 Object.keys(info.volumes).forEach(function(vol){
 var f = info.volumes[vol];
 var r = REGRAS_PALLET[vol];
-var cap = r.lastro * Math.min(r.altura, MAX_CAMADAS);
+var cap = r.lastro * r.altura;
 var pVol = Math.ceil(f / cap);
+var camadas = Math.ceil(f / r.lastro);
+
+// Chapas separadas por pallet dessa loja/volume: 1 base + 1 a cada N camadas
+var fRest = f;
+for(var i = 0; i < pVol; i++){
+var fNoPallet = Math.min(fRest, cap);
+var camPallet = Math.ceil(fNoPallet / r.lastro);
+var ch = calcularChapas(camPallet, r.chapaACada);
+totalChapas += ch;
+chapasPorVolume[vol] += ch;
+fRest -= fNoPallet;
+}
+
 palletsLoja += pVol;
 if(pVol > 1){
 alertasLoja.push("Filial " + loja + " (" + vol + "): " + f + " fardos (" + pVol + " pallets, máx. " + cap + "/pallet)");
 }
 });
-if(info.semRegra > 0 && palletsLoja === 0){ palletsLoja = 1; }
+if(info.semRegra > 0 && palletsLoja === 0){ palletsLoja = 1; totalChapas += 1; }
 pallets += Math.max(1, palletsLoja);
 });
+
+// Tempo médio com 2 pessoas separando, rebatendo e montando pallets
+var minSeparacao1Pessoa = (fd * SEG_POR_FARDO) / 60;
+var minPallets1Pessoa = pallets * MIN_POR_PALLET;
+var tempoTotal2Pessoas = (minSeparacao1Pessoa + minPallets1Pessoa) / QTD_PESSOAS;
 
 var detalhe = "<p><b>Lojas com separação</b>: " + lojasAtivas.length + " loja(s) (mín. 1 pallet por loja)</p>";
 Object.keys(REGRAS_PALLET).forEach(function(vol){
 var f = porVolume[vol];
 if(!f) return;
 var r = REGRAS_PALLET[vol];
-var camadasEfetivas = Math.min(r.altura, MAX_CAMADAS);
-var cap = r.lastro * camadasEfetivas;
-detalhe += "<p><b>" + vol + "</b>: " + f + " fardos, " + Math.ceil(f / r.lastro) + " camada(s) no total (limite " + camadasEfetivas + " camadas / " + cap + " fardos por pallet)</p>";
+var cap = r.lastro * r.altura;
+var regraChapa = r.chapaACada === 1 ? "1 base + 1/lastro" : "1 base + 1 a cada 2 lastros";
+detalhe += "<p><b>" + vol + "</b>: " + f + " fardos, " + Math.ceil(f / r.lastro) + " camada(s) (" + r.altura + " lastros / " + cap + " fardos por pallet) · <b>" + chapasPorVolume[vol] + " chapa(s)</b> (" + regraChapa + ")</p>";
 });
+detalhe += "<p><b>Tempo médio estimado (2 pessoas)</b>: ~" + formatarTempo(tempoTotal2Pessoas) + " para separar, rebater e montar " + pallets + " pallet(s)</p>";
 if(alertasLoja.length){
 detalhe += "<p>⚠ <b>Excesso por loja</b>: " + alertasLoja.join(" · ") + "</p>";
 }
@@ -845,8 +860,9 @@ if(semRegra){
 detalhe += "<p>⚠ " + semRegra + " fardo(s) sem volume identificado (contados no mínimo de 1 pallet por loja).</p>";
 }
 
-document.getElementById("pUn").textContent = un.toLocaleString("pt-BR");
+document.getElementById("pChapas").textContent = totalChapas.toLocaleString("pt-BR");
 document.getElementById("pFd").textContent = fd.toLocaleString("pt-BR");
+document.getElementById("pTempo").textContent = fd > 0 ? ("⏱ ~" + formatarTempo(tempoTotal2Pessoas) + " (2 pessoas)") : "⏱ 0 min (2 pessoas)";
 document.getElementById("pPal").textContent = pallets.toLocaleString("pt-BR");
 document.getElementById("pDet").innerHTML = detalhe;
 }
