@@ -101,6 +101,56 @@ body{background:#fff;padding:0}
 #boxControles,#boxConferencia,.dica,#abas,#barra,#folha,#toast{display:none}
 .box{box-shadow:none;overflow:visible}
 }
+
+/* ===== Visual moderno (só na tela, não afeta a impressão) ===== */
+#painel,#busca{display:none}
+@media screen{
+body:not(.modoImpressao){background:radial-gradient(900px 400px at 100% -10%,rgba(29,138,130,.22),transparent),var(--bg)}
+body:not(.modoImpressao) header{border-radius:24px;padding:24px 20px;box-shadow:0 12px 30px rgba(11,60,93,.3)}
+body:not(.modoImpressao) header h1{font-size:28px}
+body:not(.modoImpressao) .box{border-radius:22px;border:1px solid var(--line);animation:surgir .35s ease both}
+body:not(.modoImpressao) button{border-radius:14px}
+body:not(.modoImpressao) .card{transition:transform .2s,box-shadow .2s}
+body:not(.modoImpressao) .card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(10,40,50,.15)}
+body:not(.modoImpressao) #painel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+#painel div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center}
+#painel b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+#painel span{font-size:12px;color:var(--mut)}
+body:not(.modoImpressao) #busca{display:block;width:100%;padding:14px 18px;margin-bottom:14px;font:inherit;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+#busca:focus{outline:2px solid var(--cit)}
+body:not(.modoImpressao) #abas{position:sticky;top:8px;z-index:8;border-radius:99px}
+body:not(.modoImpressao) #abas button{border-radius:99px}
+body:not(.modoImpressao) #abas button.on{background:linear-gradient(120deg,var(--p1),var(--p2));color:#fff}
+body:not(.modoImpressao) tr.oculta{display:none}
+body:not(.modoImpressao) tbody tr td.foco,body:not(.modoImpressao) th.foco{box-shadow:inset 0 0 0 99px rgba(240,138,36,.2)}
+body:not(.modoImpressao) #barra{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px;border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+body:not(.modoImpressao) #folha>div{animation:subir .25s ease}
+}
+@keyframes surgir{from{opacity:0;transform:translateY(8px)}}
+@keyframes subir{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Tema futurista neon (só na tela) ===== */
+#pDet{display:none}
+@media screen{
+body:not(.modoImpressao){--bg:#07061a;--card:#100e2b;--txt:#eafcff;--mut:#9aa6d8;--line:#2e2a6b;--th:#1b1750;--alt:#15123a;--tot:#3b2f00;--ger:#06392f;--badbg:#4d0a2a;--badtx:#ff7ab8;--warn:#4a2c00;--okbg:#05372b;--oktx:#39ffb6;--fbg:#402600;--ftx:#ffcc4d;--cit:#ff2bd6;--p1:#2400a8;--p2:#0090b8;color-scheme:dark;
+background:radial-gradient(700px 500px at 0 0,rgba(255,43,214,.22),transparent),radial-gradient(700px 500px at 100% 40%,rgba(0,240,255,.18),transparent),var(--bg)}
+body:not(.modoImpressao) header{border:1px solid #00f0ff;box-shadow:0 0 18px #00f0ff,0 0 45px rgba(255,43,214,.45)}
+body:not(.modoImpressao) header h1,body:not(.modoImpressao) h2{text-shadow:0 0 8px #00f0ff,0 0 18px #00f0ff;letter-spacing:.06em}
+body:not(.modoImpressao) .box{box-shadow:0 0 14px rgba(0,240,255,.25),0 10px 30px rgba(0,0,0,.5);border-color:#3d37a0}
+#painel div{border-width:2px;box-shadow:0 0 14px currentColor,inset 0 0 14px rgba(255,255,255,.06)}
+#painel div:nth-child(1){color:#00f0ff;border-color:#00f0ff}
+#painel div:nth-child(2){color:#ff2bd6;border-color:#ff2bd6}
+#painel div:nth-child(3){color:#39ff14;border-color:#39ff14}
+#painel b{text-shadow:0 0 10px currentColor}
+body:not(.modoImpressao) #pDet:not(:empty){display:block;margin:0 0 14px;padding:12px 14px;font-size:13px;border-radius:16px;background:var(--card);border:1px solid #39ff14;box-shadow:0 0 12px rgba(57,255,20,.35)}
+body:not(.modoImpressao) .botao-galeria,body:not(.modoImpressao) #barra button{background:linear-gradient(100deg,#ff2bd6,#7b2bff);color:#fff;box-shadow:0 0 16px rgba(255,43,214,.7)}
+body:not(.modoImpressao) #barra button+button{background:linear-gradient(100deg,#00f0ff,#39ff14);color:#04101a;box-shadow:0 0 16px rgba(0,240,255,.7)}
+body:not(.modoImpressao) .sec{border:1px solid #00f0ff;box-shadow:0 0 8px rgba(0,240,255,.45)}
+body:not(.modoImpressao) #abas button.on{box-shadow:0 0 16px #00f0ff}
+body:not(.modoImpressao) th{color:#00f0ff}
+body:not(.modoImpressao) td.edit:focus{box-shadow:inset 0 0 12px #ff2bd6;outline-color:#ff2bd6}
+}
 </style>
 </head>
 <body>
@@ -1095,6 +1145,80 @@ montarCabecalhos();
 carregar();
 renderizarTabelas();
 log("Aplicativo pronto.");
+
+/* ===== Painel, busca e destaque da célula ===== */
+document.querySelector("header").insertAdjacentHTML("afterend",
+'<div id="painel"><div><b id="pUn">0</b><span>Unidades</span></div><div><b id="pFd">0</b><span>Fardos</span></div><div><b id="pPal">0</b><span>Pallets</span></div></div><div id="pDet"></div>');
+document.getElementById("abas").insertAdjacentHTML("beforebegin",
+'<input id="busca" type="search" placeholder="🔎 Buscar produto ou código">');
+
+/* REGRAS DE PALLET: lastro = fardos por camada, altura = camadas */
+var MAX_CAMADAS = 6;
+var REGRAS_PALLET = {
+"250ML": { lastro:31, altura:7 },
+"900ML": { lastro:25, altura:5 },
+"1,5L":  { lastro:20, altura:5 }
+};
+
+function atualizarPainel(){
+var un = 0, fd = 0, semRegra = 0;
+var porVolume = { "250ML":0, "900ML":0, "1,5L":0 };
+[dados, dadosCascavel].forEach(function(origem){
+Object.values(origem.unidades).forEach(function(i){
+Object.values(i.quantidades).forEach(function(v){ un += v || 0; });
+});
+Object.keys(origem.fardos).forEach(function(chave){
+var total = Object.values(origem.fardos[chave].quantidades).reduce(function(a,v){ return a + (v || 0); }, 0);
+fd += total;
+var vol = Object.keys(REGRAS_PALLET).find(function(v){ return chave.indexOf(v) !== -1; });
+if(vol){ porVolume[vol] += total; }else{ semRegra += total; }
+});
+});
+
+var pallets = 0, detalhe = "";
+Object.keys(REGRAS_PALLET).forEach(function(vol){
+var f = porVolume[vol];
+if(!f) return;
+var r = REGRAS_PALLET[vol];
+var cap = r.lastro * Math.min(r.altura, MAX_CAMADAS);
+var p = Math.ceil(f / cap);
+pallets += p;
+detalhe += "<p><b>" + vol + "</b>: " + f + " fardos, " + Math.ceil(f / r.lastro) + " camada(s), <b>" + p + " pallet(s)</b> (até " + cap + " por pallet)</p>";
+});
+if(semRegra){ detalhe += "<p>⚠ " + semRegra + " fardo(s) sem volume identificado, fora da conta de pallets.</p>"; }
+
+document.getElementById("pUn").textContent = un.toLocaleString("pt-BR");
+document.getElementById("pFd").textContent = fd.toLocaleString("pt-BR");
+document.getElementById("pPal").textContent = pallets;
+document.getElementById("pDet").innerHTML = detalhe;
+}
+
+function filtrar(){
+var q = document.getElementById("busca").value.trim().toUpperCase();
+document.querySelectorAll("tbody tr").forEach(function(tr){
+var texto = tr.cells[0].textContent + " " + tr.cells[1].textContent;
+tr.classList.toggle("oculta", texto.toUpperCase().indexOf(q) === -1);
+});
+}
+document.getElementById("busca").addEventListener("input", filtrar);
+
+var renderOriginal = renderizarTabelas;
+renderizarTabelas = function(){ renderOriginal(); atualizarPainel(); filtrar(); };
+
+var renderCavOriginal = renderizarCascavel;
+renderizarCascavel = function(){ renderCavOriginal(); filtrar(); };
+
+document.addEventListener("focusin", function(e){
+document.querySelectorAll(".foco").forEach(function(el){ el.classList.remove("foco"); });
+var td = e.target;
+if(!td.matches || !td.matches("td.edit")) return;
+Array.from(td.parentNode.cells).forEach(function(c){ c.classList.add("foco"); });
+var tabela = td.closest("table");
+tabela.querySelectorAll("tbody tr").forEach(function(tr){ tr.cells[td.cellIndex].classList.add("foco"); });
+tabela.tHead.rows[0].cells[td.cellIndex].classList.add("foco");
+});
+
+atualizarPainel();
 </script>
 </body>
 </html>
