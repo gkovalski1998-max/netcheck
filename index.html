@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Separação</title>
-<script src="lib/tesseract.min.js"></script>
-<script src="lib/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root,body.modoImpressao{--bg:#eef3f2;--card:#fff;--txt:#12303a;--mut:#5b7078;--line:#d3dedc;--th:#dcebe8;--alt:#f4f8f7;--tot:#fff1c2;--ger:#d4ecd9;--badbg:#ffcdd2;--badtx:#b71c1c;--warn:#ffe0b2;--okbg:#dcf1e1;--oktx:#1b5e20;--fbg:#fff0dc;--ftx:#9a4a00;--cit:#f08a24;--p1:#0b3c5d;--p2:#1d8a82}
@@ -83,6 +83,7 @@ body.modoImpressao{background:#fff;color:#000;padding:0;width:max-content}
 body.modoImpressao #boxControles,body.modoImpressao #boxConferencia,body.modoImpressao .dica,body.modoImpressao #abas,body.modoImpressao #barra,body.modoImpressao #folha,body.modoImpressao #toast,body.modoImpressao header small{display:none}
 body.soUnidades #boxFardos{display:none}
 body.soFardos #boxUnidades{display:none}
+body.modoImpressao body{background:#fff}
 body.modoImpressao header{background:#1565c0;padding:6px 10px;margin-bottom:6px;border-radius:8px}
 body.modoImpressao h1{font-size:16px}
 body.modoImpressao .box{box-shadow:none;overflow:visible;padding:6px;margin-bottom:6px}
@@ -93,7 +94,6 @@ body.modoImpressao tbody tr td{background:#fff}
 body.modoImpressao tbody tr td.sobra{background:#ffcdd2}
 body.modoImpressao tbody tr td.suspeito{background:#fff;font-weight:400}
 body.modoImpressao tbody td.total{background:#fff7c0}
-body.modoImpressao tr.zerada{display:none}
 body.modoImpressao *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
 body{background:#fff;padding:0}
@@ -263,6 +263,19 @@ log(qtd + " foto(s) selecionada(s).");
 if(qtd > 0){ processarArquivos(); }
 }
 
+function limparNumero(texto){
+if(!texto) return 0;
+var digitos = String(texto).replace(/\D/g,"");
+if(digitos === "") return 0;
+if(digitos.length > 3){
+digitos = digitos.slice(0, digitos.length - 3);
+}else{
+digitos = "0";
+}
+var valor = parseInt(digitos);
+return isNaN(valor) ? 0 : valor;
+}
+
 function criarRegistro(lista, produto, rotulo, porFardo, codigo){
 if(!lista[produto]){
 lista[produto] = { codigo:codigo || "", produto:rotulo, porFardo:porFardo, quantidades:{}, lidas:{}, sobras:{} };
@@ -307,6 +320,7 @@ volume = "1,5L";
 volume = "900ML";
 }
 
+/* Nome abreviado: só o sabor + volume (ex.: LARANJA 250ML) */
 var produto = (sabor + " " + volume).replace(/\s+/g," ").trim();
 return { produto:produto, sabor:sabor, volume:volume };
 }
@@ -371,12 +385,14 @@ function parsearExpedicao(texto){
         if(matchFilial){
             filialLida = parseInt(matchFilial[1], 10);
         }else{
+            /* Reserva 1: corrige letras confundidas com números no início da linha */
             var ini = linha.match(/^\W*([0-9OoIl|BSZ]{1,3})\s*[-–—_=~]?\s*[A-Za-z]{3,}/);
             if(ini){
                 var fix = ini[1].replace(/[Oo]/g,"0").replace(/[Il|]/g,"1")
                                 .replace(/B/g,"8").replace(/S/g,"5").replace(/Z/g,"2");
                 if(/^\d+$/.test(fix)){ filialLida = parseInt(fix, 10); }
             }
+            /* Reserva 2: identifica a loja pelo nome */
             if(filialLida === null || isNaN(filialLida) || colunas.indexOf(corrigirFilial(filialLida)) === -1){
                 var up = linha.toUpperCase();
                 for(var k = 0; k < mapaNomes.length; k++){
@@ -398,11 +414,11 @@ function parsearExpedicao(texto){
 
                 if (ultimoBloco.length >= 4) {
                     quantidade = parseInt(ultimoBloco.substring(0, 3), 10);
-                }
+                } 
                 else if (ultimoBloco === "000" && blocosNumeros.length > 1) {
                     var penultimoBloco = blocosNumeros[blocosNumeros.length - 2];
                     quantidade = parseInt(penultimoBloco, 10);
-                }
+                } 
                 else {
                     quantidade = parseInt(ultimoBloco, 10);
                 }
@@ -557,7 +573,6 @@ linha += "<td class='" + classe + "'" + titulo +
 
 somaGeral += total;
 linha += "<td class='total'>" + total + "</td></tr>";
-if(total === 0){ linha = linha.replace("<tr>", "<tr class='zerada'>"); }
 tbody.innerHTML += linha;
 
 });
@@ -661,7 +676,6 @@ linha += "<td class='" + classe + "'" + titulo +
 });
 somaGeral += total;
 linha += "<td class='total'>" + total + "</td></tr>";
-if(total === 0){ linha = linha.replace("<tr>", "<tr class='zerada'>"); }
 tbody.innerHTML += linha;
 });
 
@@ -789,19 +803,12 @@ ctx.putImageData(imgData, 0, 0);
 return canvas;
 }
 
-/* OCR LOCAL: arquivos em lib/ (worker, core, lang) */
 async function obterWorker(){
 if(!workerOCR){
 log("Carregando OCR (só na primeira vez)...");
-workerOCR = await Tesseract.createWorker("por", 1, {
-workerPath: "lib/worker.min.js",
-corePath: "lib/core",
-langPath: "lib/lang",
-gzip: true,
-logger: function(m){
+workerOCR = await Tesseract.createWorker("por", 1, { logger:function(m){
 if(m.status === "recognizing text"){ progresso((pI + m.progress) / pN, "Lendo foto " + (pI + 1) + " de " + pN + " — " + Math.round(m.progress * 100) + "%"); }
-}
-});
+} });
 }
 return workerOCR;
 }
@@ -832,9 +839,9 @@ if(tentativa.length > 0){
     if(somaQtd > 0){
         entradas = tentativa;
         usado = modos[i];
-        break;
+        break; 
     } else if (i === modos.length - 1) {
-        entradas = tentativa;
+        entradas = tentativa; 
         usado = modos[i];
     }
 }
@@ -883,10 +890,9 @@ setTimeout(function(){ document.getElementById("prog").hidden = true; }, 2500);
 
 function limparTudo(){
 
-if(!confirm("Apagar todos os dados e tabelas (incluindo Cascavel)?")) return;
+if(!confirm("Apagar todos os dados e tabelas?")) return;
 
 dados = { unidades:{}, fardos:{} };
-dadosCascavel = { unidades:{}, fardos:{} };
 ordens = {};
 
 try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
@@ -927,8 +933,42 @@ function exportarExcel(){
 
 var wb = XLSX.utils.book_new();
 
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dados.unidades, colunas)), "UNIDADES");
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dados.fardos, colunas)), "FARDOS");
+function converter(nomeLista){
+
+var lista = dados[nomeLista];
+var linhas = [["CÓDIGO","PRODUTO"].concat(colunas).concat(["TOTAL"])];
+
+var somaColuna = {};
+colunas.forEach(function(c){ somaColuna[c] = 0; });
+var somaGeral = 0;
+
+Object.keys(lista).forEach(function(chave){
+
+var item = lista[chave];
+var total = 0;
+
+var valores = colunas.map(function(c){
+var v = item.quantidades[c] || 0;
+total += v;
+somaColuna[c] += v;
+return v === 0 ? "" : v;
+});
+
+somaGeral += total;
+linhas.push([item.codigo || "", item.produto].concat(valores).concat([total]));
+
+});
+
+var rodape = ["", "TOTAL GERAL"];
+colunas.forEach(function(c){ rodape.push(somaColuna[c]); });
+rodape.push(somaGeral);
+linhas.push(rodape);
+
+return linhas;
+}
+
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("unidades")), "UNIDADES");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("fardos")), "FARDOS");
 
 if(Object.keys(dadosCascavel.unidades).length > 0){
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.unidades, colunasCascavel)), "CASCAVEL UN");
