@@ -911,6 +911,60 @@ if(nomeLista === "cf") return { obj: dadosCascavel, tipo: "fardos" };
 return { obj: dados, tipo: nomeLista };
 }
 
+function focarCelula(td){
+if(!td) return;
+td.focus();
+var sel = window.getSelection && window.getSelection();
+if(sel && document.createRange){
+var range = document.createRange();
+range.selectNodeContents(td);
+sel.removeAllRanges();
+sel.addRange(range);
+}
+}
+
+document.addEventListener("keydown", function(e){
+var td = e.target && e.target.closest ? e.target.closest("td.edit") : null;
+if(!td || e.key !== "Enter") return;
+
+e.preventDefault();
+
+var tabela = td.closest("table");
+if(!tabela) return;
+
+var editaveis = Array.from(tabela.querySelectorAll("tbody td.edit"));
+var idx = editaveis.indexOf(td);
+if(idx === -1) return;
+
+var proximoIdx = e.shiftKey ? idx - 1 : idx + 1;
+if(proximoIdx < 0) proximoIdx = editaveis.length - 1;
+if(proximoIdx >= editaveis.length) proximoIdx = 0;
+
+var proximo = editaveis[proximoIdx];
+var lista = td.getAttribute("data-lista");
+var chave = td.getAttribute("data-chave");
+var col = td.getAttribute("data-col");
+
+td.blur();
+
+setTimeout(function(){
+var alvo = tabela.querySelector(
+"tbody td.edit[data-lista='" + lista + "'][data-chave='" + chave + "'][data-col='" + col + "']"
+);
+if(proximo){
+var pLista = proximo.getAttribute("data-lista");
+var pChave = proximo.getAttribute("data-chave");
+var pCol = proximo.getAttribute("data-col");
+var novoAlvo = tabela.querySelector(
+"tbody td.edit[data-lista='" + pLista + "'][data-chave='" + pChave + "'][data-col='" + pCol + "']"
+) || proximo;
+focarCelula(novoAlvo);
+}else if(alvo){
+focarCelula(alvo);
+}
+}, 0);
+});
+
 document.addEventListener("focusout", function(e){
 
 var td = e.target;
