@@ -9,8 +9,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root,body.modoImpressao{--bg:#eef3f2;--card:#fff;--txt:#12303a;--mut:#5b7078;--line:#d3dedc;--th:#dcebe8;--alt:#f4f8f7;--tot:#fff1c2;--ger:#d4ecd9;--badbg:#ffcdd2;--badtx:#b71c1c;--warn:#ffe0b2;--okbg:#dcf1e1;--oktx:#1b5e20;--fbg:#fff0dc;--ftx:#9a4a00;--cit:#f08a24;--p1:#0b3c5d;--p2:#1d8a82}
-@media(prefers-color-scheme:dark){:root{--bg:#0d181b;--card:#162429;--txt:#e4eeee;--mut:#8fa6ab;--line:#2a3d43;--th:#21393d;--alt:#1a2b30;--tot:#4a4420;--ger:#21452b;--badbg:#5c1f24;--badtx:#ffb4ab;--warn:#5a3d12;--okbg:#1d3f27;--oktx:#9be0a8;--fbg:#4a3414;--ftx:#ffc780;--p1:#082a40;--p2:#145c57}}
+:root,body.modoImpressao{--bg:#eef3f2;--card:#fff;--txt:#12303a;--mut:#5b7078;--line:#d3dedc;--th:#dcebe8;--sigla:#f6c8a8;--siglaTxt:#4a230b;--alt:#f4f8f7;--tot:#fff1c2;--ger:#d4ecd9;--badbg:#ffcdd2;--badtx:#b71c1c;--warn:#ffe0b2;--okbg:#dcf1e1;--oktx:#1b5e20;--fbg:#fff0dc;--ftx:#9a4a00;--cit:#f08a24;--p1:#0b3c5d;--p2:#1d8a82}
+@media(prefers-color-scheme:dark){:root{--bg:#0d181b;--card:#162429;--txt:#e4eeee;--mut:#8fa6ab;--line:#2a3d43;--th:#21393d;--sigla:#5c3722;--siglaTxt:#ffd8be;--alt:#1a2b30;--tot:#4a4420;--ger:#21452b;--badbg:#5c1f24;--badtx:#ffb4ab;--warn:#5a3d12;--okbg:#1d3f27;--oktx:#9be0a8;--fbg:#4a3414;--ftx:#ffc780;--p1:#082a40;--p2:#145c57}}
 [hidden]{display:none!important}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:14px 14px 96px;line-height:1.4}
 header{background:linear-gradient(120deg,var(--p1),var(--p2));color:#fff;padding:18px 16px;border-radius:16px;margin-bottom:14px}
@@ -47,10 +47,11 @@ summary{cursor:pointer;color:var(--mut);font-size:13px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 6px;text-align:center;background:var(--card)}
 tbody tr:nth-child(even) td{background:var(--alt)}
-th{background:var(--th);position:sticky;top:0;z-index:2}
-thead th:nth-child(-n+2),tbody td:nth-child(-n+2){position:sticky;z-index:3}
-thead th:nth-child(1),tbody td:nth-child(1){left:0;min-width:54px;max-width:54px}
-thead th:nth-child(2),tbody td:nth-child(2){left:54px;min-width:150px;text-align:left;box-shadow:2px 0 4px rgba(0,0,0,.08)}
+thead tr.siglas th{background:var(--sigla);color:var(--siglaTxt);position:sticky;top:0;z-index:2;font-size:11px;font-weight:700;padding:6px 4px;white-space:nowrap}
+thead tr.numeros th{background:var(--th);position:sticky;top:29px;z-index:2}
+thead tr.siglas th:nth-child(-n+2),thead tr.numeros th:nth-child(-n+2),tbody td:nth-child(-n+2){position:sticky;z-index:3}
+thead tr.siglas th:nth-child(1),thead tr.numeros th:nth-child(1),tbody td:nth-child(1){left:0;min-width:54px;max-width:54px}
+thead tr.siglas th:nth-child(2),thead tr.numeros th:nth-child(2),tbody td:nth-child(2){left:54px;min-width:150px;text-align:left;box-shadow:2px 0 4px rgba(0,0,0,.08)}
 tbody td.edit{min-width:38px}
 td.edit:focus{outline:2px solid var(--cit);background:var(--card)}
 tbody tr td.suspeito{background:var(--warn);font-weight:700}
@@ -106,6 +107,7 @@ body.modoImpressao .box{box-shadow:none;overflow:visible;padding:6px;margin-bott
 body.modoImpressao .rolagem{overflow:visible;max-height:none;border:0}
 body.modoImpressao table{width:auto;font-size:11px;white-space:nowrap}
 body.modoImpressao th,body.modoImpressao td{position:static!important;border:1px solid #000;padding:4px;box-shadow:none}
+body.modoImpressao thead tr.siglas th{background:#f6c8a8;color:#000;font-size:10px}
 body.modoImpressao tbody tr td{background:#fff}
 body.modoImpressao tbody tr td.sobra{background:#ffcdd2}
 body.modoImpressao tbody tr td.suspeito{background:#fff;font-weight:400}
@@ -208,6 +210,17 @@ var CHAVE_SALVA = "sepFestival_v2";
 
 var colunas = [6,7,8,9,12,13,14,16,17,18,19,20,22,23,24,27,28,29,31,32,34,35,36,37,38,40,43,44,45,46];
 
+var siglasFiliais = {
+6:"BRIG", 7:"AG.V", 8:"MERC", 9:"BARI",
+12:"SANT", 13:"CENT", 14:"CHAM",
+16:"SÃO L", 17:"SILV", 18:"PINH", 19:"TORR", 20:"SHOP",
+22:"REP. A", 23:"BATEL", 24:"J. SOC",
+27:"TING", 28:"DARK", 29:"LINHA V.",
+31:"KENN", 32:"XV",
+34:"SJ. P", 35:"PLZ", 36:"CAB", 37:"ANI", 38:"ART",
+40:"HA", 43:"O.P", 44:"BC", 45:"JU", 46:"OS"
+};
+
 var dados = { unidades:{}, fardos:{} };
 var ordens = {};
 
@@ -281,10 +294,21 @@ log("Dados anteriores recuperados do celular.");
 }catch(e){}
 }
 
+function construirCabecalho(cols, mapaSiglas){
+var linhaSiglas = "<tr class='siglas'><th></th><th></th>";
+var linhaNumeros = "<tr class='numeros'><th>CÓDIGO</th><th>PRODUTO</th>";
+cols.forEach(function(c){
+var s = (mapaSiglas && mapaSiglas[c]) ? mapaSiglas[c] : "";
+linhaSiglas += "<th>" + s + "</th>";
+linhaNumeros += "<th>" + c + "</th>";
+});
+linhaSiglas += "<th></th></tr>";
+linhaNumeros += "<th>TOTAL</th></tr>";
+return linhaSiglas + linhaNumeros;
+}
+
 function montarCabecalhos(){
-var cab = "<tr><th>CÓDIGO</th><th>PRODUTO</th>";
-colunas.forEach(function(c){ cab += "<th>" + c + "</th>"; });
-cab += "<th>TOTAL</th></tr>";
+var cab = construirCabecalho(colunas, siglasFiliais);
 document.querySelector("#tblUnidades thead").innerHTML = cab;
 document.querySelector("#tblFardos thead").innerHTML = cab;
 }
@@ -677,10 +701,7 @@ var thead = document.querySelector("#" + idTabela + " thead");
 var tbody = document.querySelector("#" + idTabela + " tbody");
 var tfoot = document.querySelector("#" + idTabela + " tfoot");
 
-var cab = "<tr><th>CÓDIGO</th><th>PRODUTO</th>";
-cols.forEach(function(c){ cab += "<th>" + c + "</th>"; });
-cab += "<th>TOTAL</th></tr>";
-thead.innerHTML = cab;
+thead.innerHTML = construirCabecalho(cols, null);
 
 tbody.innerHTML = "";
 var somaColuna = {};
@@ -738,7 +759,8 @@ atualizarPainel();
 function lerFardosDaTabela(idTabela){
 var tbl = document.getElementById(idTabela);
 if(!tbl) return [];
-var cab = Array.from(tbl.querySelectorAll("thead th")).map(function(th){ return th.textContent.trim(); });
+var trNum = tbl.querySelector("thead tr.numeros") || tbl.querySelector("thead tr");
+var cab = trNum ? Array.from(trNum.querySelectorAll("th")).map(function(th){ return th.textContent.trim(); }) : [];
 var idxInicio = 2;
 var idxFim = cab.length - 1;
 var linhas = [];
@@ -818,7 +840,6 @@ var cap = r.lastro * r.altura;
 var pVol = Math.ceil(f / cap);
 var camadas = Math.ceil(f / r.lastro);
 
-// Chapas separadas por pallet dessa loja/volume: 1 base + 1 a cada N camadas
 var fRest = f;
 for(var i = 0; i < pVol; i++){
 var fNoPallet = Math.min(fRest, cap);
@@ -838,7 +859,6 @@ if(info.semRegra > 0 && palletsLoja === 0){ palletsLoja = 1; totalChapas += 1; }
 pallets += Math.max(1, palletsLoja);
 });
 
-// Tempo médio com 2 pessoas separando, rebatendo e montando pallets
 var minSeparacao1Pessoa = (fd * SEG_POR_FARDO) / 60;
 var minPallets1Pessoa = pallets * MIN_POR_PALLET;
 var tempoTotal2Pessoas = (minSeparacao1Pessoa + minPallets1Pessoa) / QTD_PESSOAS;
@@ -946,7 +966,9 @@ if(!td.matches || !td.matches("td.edit")) return;
 Array.from(td.parentNode.cells).forEach(function(c){ c.classList.add("foco"); });
 var tabela = td.closest("table");
 tabela.querySelectorAll("tbody tr").forEach(function(tr){ tr.cells[td.cellIndex].classList.add("foco"); });
-tabela.tHead.rows[0].cells[td.cellIndex].classList.add("foco");
+tabela.tHead.querySelectorAll("tr").forEach(function(tr){
+if(tr.cells[td.cellIndex]) tr.cells[td.cellIndex].classList.add("foco");
+});
 });
 
 function carregarImagem(file){
@@ -1093,8 +1115,12 @@ renderizarTabelas();
 log("Dados limpos.");
 }
 
-function gerarLinhas(lista, cols){
-var linhas = [["CÓDIGO","PRODUTO"].concat(cols).concat(["TOTAL"])];
+function gerarLinhas(lista, cols, mapaSiglas){
+var linhas = [];
+if(mapaSiglas){
+linhas.push(["", ""].concat(cols.map(function(c){ return mapaSiglas[c] || ""; })).concat([""]));
+}
+linhas.push(["CÓDIGO","PRODUTO"].concat(cols).concat(["TOTAL"]));
 var somaColuna = {};
 cols.forEach(function(c){ somaColuna[c] = 0; });
 var somaGeral = 0;
@@ -1121,46 +1147,12 @@ function exportarExcel(){
 
 var wb = XLSX.utils.book_new();
 
-function converter(nomeLista){
-
-var lista = dados[nomeLista];
-var linhas = [["CÓDIGO","PRODUTO"].concat(colunas).concat(["TOTAL"])];
-
-var somaColuna = {};
-colunas.forEach(function(c){ somaColuna[c] = 0; });
-var somaGeral = 0;
-
-Object.keys(lista).forEach(function(chave){
-
-var item = lista[chave];
-var total = 0;
-
-var valores = colunas.map(function(c){
-var v = item.quantidades[c] || 0;
-total += v;
-somaColuna[c] += v;
-return v === 0 ? "" : v;
-});
-
-somaGeral += total;
-linhas.push([item.codigo || "", item.produto].concat(valores).concat([total]));
-
-});
-
-var rodape = ["", "TOTAL GERAL"];
-colunas.forEach(function(c){ rodape.push(somaColuna[c]); });
-rodape.push(somaGeral);
-linhas.push(rodape);
-
-return linhas;
-}
-
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("unidades")), "UNIDADES");
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(converter("fardos")), "FARDOS");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dados.unidades, colunas, siglasFiliais)), "UNIDADES");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dados.fardos, colunas, siglasFiliais)), "FARDOS");
 
 if(Object.keys(dadosCascavel.unidades).length > 0){
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.unidades, colunasCascavel)), "CASCAVEL UN");
-XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.fardos, colunasCascavel)), "CASCAVEL FAR");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.unidades, colunasCascavel, null)), "CASCAVEL UN");
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gerarLinhas(dadosCascavel.fardos, colunasCascavel, null)), "CASCAVEL FAR");
 }
 
 var hoje = new Date();
